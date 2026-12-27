@@ -782,6 +782,7 @@ select option{background:var(--surface-2);}
           <button data-view="faturas" data-title="💳 Faturas">💳 Faturas</button>
           <button data-view="contas" data-title="🏦 Contas &amp; Categorias">🏦 Contas</button>
           <button data-view="investimentos" data-title="📈 Investimentos">📈 Investimentos</button>
+          <button data-view="patrimonio" data-title="🏠 Patrimônio">🏠 Patrimônio</button>
         </div>
       </div>
     </nav>
@@ -831,6 +832,8 @@ select option{background:var(--surface-2);}
       <div class="stamp-card despesas"><div class="label">Despesas do mês <button type="button" class="info-btn draft-info" title="Lançamentos rápidos ainda não confirmados">ⓘ</button></div><div class="value" id="sumDespesas">R$ 0,00</div><div class="meta" id="sumDespesasSplit"></div></div>
       <div class="stamp-card investido"><div class="label">Total investido</div><div class="value" id="sumInvestido">R$ 0,00</div></div>
     </div>
+
+    <p class="hint" id="dashNet" style="margin:0 0 14px;"></p>
 
     <div class="grid-2">
       <div class="card">
@@ -1161,6 +1164,42 @@ select option{background:var(--surface-2);}
   </div>
 
   <!-- INVESTIMENTOS -->
+  <div class="view" id="view-patrimonio">
+    <div class="view-actions"><button class="btn" type="button" data-popup="assetFormCard">+ Novo bem</button></div>
+    <p class="hint">Bens não entram no saldo. Os valores são estimativas suas até a venda.</p>
+    <div class="card form-card" id="assetFormCard">
+      <div class="section-title" id="assetFormTitle">Novo bem</div>
+      <form id="assetForm">
+        <div class="form-grid">
+          <div class="field"><label>Nome</label><input type="text" id="assetNome" placeholder="Ex: Moto, monitor..." required></div>
+          <div class="field"><label>Tipo</label><select id="assetTipo"><option>Veículo</option><option>Imóvel</option><option>Eletrônico</option><option>Outro</option></select></div>
+          <div class="field"><label>Valor estimado</label><input type="text" inputmode="decimal" autocomplete="off" id="assetValor" required><button type="button" class="val-chip" data-chip-for="assetValor" style="display:none;"></button></div>
+          <div class="field"><label>Moeda</label><select id="assetMoeda"></select></div>
+          <div class="field"><label>Dívida restante (opcional)</label><input type="text" inputmode="decimal" autocomplete="off" id="assetDivida" ><button type="button" class="val-chip" data-chip-for="assetDivida" style="display:none;"></button></div>
+          <div class="field"><label>Situação</label><select id="assetStatus"><option value="tenho">Tenho</option><option value="venda">À venda</option></select></div>
+          <div class="field"><label>Venda prevista (opcional)</label><input type="date" id="assetData"></div>
+          <div class="field"><label>Link do anúncio (opcional)</label><input type="text" id="assetLink"></div>
+          <div class="field" style="grid-column:1/-1;"><label>Notas</label><input type="text" id="assetNota"></div>
+        </div>
+        <button type="submit" class="btn full">Salvar bem</button>
+      </form>
+    </div>
+    <div class="card form-card" id="assetSellCard">
+      <div class="section-title" id="assetSellTitle">Vendi</div>
+      <form id="assetSellForm">
+        <div class="form-grid">
+          <div class="field"><label>Quanto você recebeu</label><input type="text" inputmode="decimal" autocomplete="off" id="sellValor" required><button type="button" class="val-chip" data-chip-for="sellValor" style="display:none;"></button></div>
+          <div class="field"><label>Data</label><input type="date" id="sellData" required></div>
+          <div class="field" style="grid-column:1/-1;"><label>Conta que recebeu</label><select id="sellConta"></select></div>
+        </div>
+        <p class="hint">Informe o valor na moeda da conta, já descontada a dívida quitada na venda.</p>
+        <button type="submit" class="btn full">Dar baixa e lançar entrada</button>
+      </form>
+    </div>
+    <div class="card"><div class="section-title" id="assetTotals">Seus bens</div><div id="assetList"></div></div>
+    <details class="card" style="margin-top:8px;"><summary style="cursor:pointer;font-weight:600;">Baixados</summary><div id="assetDone" style="margin-top:12px;"></div></details>
+  </div>
+
   <div class="view" id="view-investimentos">
     <div class="view-actions"><button class="btn" type="button" data-popup="investFormCard" data-title="Novo investimento">+ Novo investimento</button></div>
     <div class="grid-2">
@@ -3139,9 +3178,11 @@ function goalView(g){ const p = getPlans().find(x=>x.id===g.planId); return p ? 
 function planNeed(p){ const st = planStats(p); return Math.max(0, p.cap-st.totalDaily) + st.items.reduce((s,x)=>s+x.rem,0); }
 function planReserveHTML(pl){
   const f = v=>fmtMoney(v,pl.currency), need = planNeed(pl), g = getGoals().find(x=>x.planId===pl.id);
-  if(!g) return `<div class="meta" style="margin-top:6px;">Ainda precisa de <b>${f(need)}</b> <button type="button" class="btn small secondary" onclick="goalForPlan('${pl.id}')">+ Reservar</button></div>`;
+  const sales = getAssets().filter(a=>!a.sold && a.status==='venda' && a.saleDate && a.saleDate<=pl.start).reduce((s,a)=>s+convertAmt(assetNet(a), a.currency, pl.currency),0);
+  const extra = sales>0 ? `<div class="meta">Vendas previstas até o início: <b>${f(sales)}</b> (estimativa, fora do reservado)</div>` : '';
+  if(!g) return extra + `<div class="meta" style="margin-top:6px;">Ainda precisa de <b>${f(need)}</b> <button type="button" class="btn small secondary" onclick="goalForPlan('${pl.id}')">+ Reservar</button></div>`;
   const has = goalStats(goalView(g)).saved;
-  return `<div class="meta" style="margin-top:6px;">Precisa <b>${f(need)}</b> · reservado <b>${f(has)}</b> · ${has>=need?'<b style="color:var(--income);">coberto</b>':'falta <b>'+f(need-has)+'</b>'}</div>`;
+  return extra + `<div class="meta" style="margin-top:6px;">Precisa <b>${f(need)}</b> · reservado <b>${f(has)}</b> · ${has>=need?'<b style="color:var(--income);">coberto</b>':'falta <b>'+f(need-has)+'</b>'}</div>`;
 }
 window.goalForPlan = id=>{ goalFill(null); document.getElementById('goalPlano').value = id; document.getElementById('goalModo').value = 'manual'; goalSyncMode(); goalSyncPlan(); openFormPopup('goalFormCard'); };
 function goalStats(g){
@@ -3234,6 +3275,76 @@ window.goalUndo = id=>{ const g = getGoals().find(x=>x.id===id); if(!g || !confi
 window.goalEdit = id=>{ const g = getGoals().find(x=>x.id===id); if(!g) return; goalFill(g); openFormPopup('goalFormCard'); };
 window.goalDelete = id=>{ if(!confirm('Remover esta meta? Os lançamentos não mudam.')) return; Store.data.goals = getGoals().filter(x=>x.id!==id); Store.save(); renderAll(); };
 
+/* ---------------- Patrimônio ---------------- */
+const ASSET_ICONS = {'Veículo':'🏍️','Imóvel':'🏠','Eletrônico':'💻','Outro':'📦'};
+function getAssets(){ if(!Array.isArray(Store.data.assets)) Store.data.assets = []; return Store.data.assets; }
+function assetNet(a){ return a.value - (a.debt||0); }
+function assetRow(a){
+  const f = v=>fmtMoney(v,a.currency), btn = (fn,l,c='secondary')=>`<button type="button" class="btn small ${c}" onclick="${fn}('${a.id}')">${l}</button>`;
+  const meta = a.sold ? (a.sold.txId ? `Vendido em ${fmtDateBR(a.sold.date)} por ${fmtMoney(a.sold.value,a.sold.currency)}` : `Baixado sem venda em ${fmtDateBR(a.sold.date)}`)
+    : `${esc(a.type)} · ${a.status==='venda'?'à venda':'tenho'}${a.saleDate?' · previsão '+fmtDateBR(a.saleDate):''}${a.debt?` · vale ${f(a.value)}, dívida ${f(a.debt)}`:''}`;
+  const link = a.link ? ` · <a href="${esc(a.link)}" target="_blank" rel="noopener" style="color:var(--gold-stamp);">anúncio</a>` : '';
+  return `<div class="budget-item">
+    <div class="budget-head"><span class="cat">${ASSET_ICONS[a.type]||'📦'} ${esc(a.name)}</span><span class="nums">${a.sold?'':f(assetNet(a))}</span></div>
+    <div class="hint">${meta}${link}${a.note?'<br>'+esc(a.note):''}</div>
+    <div class="plan-actions">${a.sold ? btn('assetUndo','Desfazer baixa') : btn('assetSell','Vendi','')+btn('assetEdit','Editar')+btn('assetDrop','Baixar sem venda')}${btn('assetDelete','✕')}</div>
+  </div>`;
+}
+function renderAssets(){
+  const ctx = dashCtx(), all = getAssets(), own = all.filter(a=>!a.sold), done = all.filter(a=>a.sold);
+  const inView = own.filter(a=>!ctx.filter || a.currency===ctx.filter);
+  const sum = l=>l.reduce((s,a)=>s+convertAmt(assetNet(a), a.currency, ctx.rep),0);
+  const bens = sum(inView), venda = sum(inView.filter(a=>a.status==='venda'));
+  document.getElementById('assetTotals').textContent = own.length ? `Bens ${fmtMoney(bens,ctx.rep)} · à venda ${fmtMoney(venda,ctx.rep)}` : 'Seus bens';
+  document.getElementById('assetList').innerHTML = own.length ? pagedHTML('assets', own, 8, assetRow) : `<div class="empty-state"><div class="stamp">Nenhum bem cadastrado</div></div>`;
+  document.getElementById('assetDone').innerHTML = done.length ? pagedHTML('assetsDone', done, 5, assetRow) : '<div class="meta">Nada por aqui.</div>';
+  const inv = Store.data.investments.filter(i=>!ctx.filter || (i.currency||BASE)===ctx.filter).reduce((s,i)=>s+convertAmt(i.currentAmount, i.currency||BASE, ctx.rep),0);
+  document.getElementById('dashNet').innerHTML = inView.length ? `Patrimônio total (saldo + investimentos + bens): <b>${fmtMoney(overallBalance(ctx)+inv+bens, ctx.rep)}</b>` : '';
+}
+let assetEditId = null, assetSellId = null;
+const assetById = id=>getAssets().find(a=>a.id===id);
+function assetFill(a){
+  const $ = id=>document.getElementById(id);
+  assetEditId = a ? a.id : null;
+  $('assetForm').reset(); fillCurrencySelects();
+  $('assetFormTitle').textContent = a ? 'Editar bem' : 'Novo bem';
+  if(!a) return;
+  $('assetNome').value = a.name; $('assetTipo').value = a.type; $('assetMoeda').value = a.currency; $('assetStatus').value = a.status;
+  $('assetValor').value = fmtBR(a.value); $('assetDivida').value = a.debt ? fmtBR(a.debt) : '';
+  $('assetData').value = a.saleDate||''; $('assetLink').value = a.link||''; $('assetNota').value = a.note||'';
+}
+document.getElementById('assetForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const $ = id=>document.getElementById(id), name = $('assetNome').value.trim(), value = numField('assetValor'), link = normalizeLink($('assetLink').value);
+  if(!name || !(value>0)){ toast('Informe nome e valor estimado'); return; }
+  if(link===null){ toast('Link do anúncio inválido'); return; }
+  const data = {name, type:$('assetTipo').value, value, currency:$('assetMoeda').value, debt:numField('assetDivida')||0, status:$('assetStatus').value, saleDate:$('assetData').value||null, link:link||null, note:$('assetNota').value.trim()||null};
+  if(assetById(assetEditId)) Object.assign(assetById(assetEditId), data); else getAssets().push({id:uid(), ...data});
+  Store.save(); toast('Bem salvo'); renderAll();
+});
+window.assetEdit = id=>{ assetFill(assetById(id)); openFormPopup('assetFormCard'); };
+window.assetSell = id=>{
+  const a = assetById(id), $ = x=>document.getElementById(x); assetSellId = id;
+  $('assetSellForm').reset(); $('assetSellTitle').textContent = 'Vendi: ' + a.name; $('sellData').value = todayISO();
+  const accs = orderedAccounts().sort((x,y)=>((y.currency||BASE)===a.currency)-((x.currency||BASE)===a.currency));
+  $('sellConta').innerHTML = accs.map(c=>`<option value="${c.id}">${esc(c.name)} (${c.currency||BASE})</option>`).join('');
+  openFormPopup('assetSellCard');
+};
+document.getElementById('assetSellForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const a = assetById(assetSellId), v = numField('sellValor'), date = document.getElementById('sellData').value, acc = document.getElementById('sellConta').value;
+  if(!a || a.sold || !(v>0) || !date){ toast('Informe valor e data'); return; }
+  if(date>todayISO()){ toast('A venda não pode ter data futura'); return; }
+  if(!Store.data.categories.includes('Venda de bens')) Store.data.categories.push('Venda de bens');
+  const txId = uid();
+  Store.data.transactions.push({id:txId, type:'income', description:'Venda: '+a.name, amount:v, category:'Venda de bens', subcategory:null, date, natureza:'esporadico', accountId:acc, installmentGroup:null, installmentIndex:1, installmentTotal:1, note:null, receiptPhoto:null});
+  a.sold = {date, value:v, currency:accCur(acc), txId};
+  Store.save(); toast('Venda lançada'); renderAll();
+});
+window.assetDrop = id=>{ if(!confirm('Baixar sem lançar entrada (doação, perda...)?')) return; assetById(id).sold = {date:todayISO()}; Store.save(); renderAll(); };
+window.assetUndo = id=>{ const a = assetById(id); if(!confirm(a.sold.txId?'Desfazer a venda? A entrada lançada será apagada.':'Desfazer a baixa?')) return; Store.data.transactions = Store.data.transactions.filter(t=>t.id!==a.sold.txId); delete a.sold; Store.save(); renderAll(); };
+window.assetDelete = id=>{ if(!confirm('Excluir este bem? Lançamentos já feitos continuam no extrato.')) return; Store.data.assets = getAssets().filter(a=>a.id!==id); Store.save(); renderAll(); };
+
 /* ---------------- Render: Projeção ---------------- */
 function renderProjecao(){
   const el = document.getElementById('projChart');
@@ -3294,6 +3405,12 @@ function renderProjecao(){
     let key = x.expectedDate.slice(0,7);
     if(key < monthKeys[0]) key = monthKeys[0];
     addFlow(key, convertAmt(x.amount, cur, rep), 'a receber');
+  });
+  getAssets().filter(a=>!a.sold && a.status==='venda' && a.saleDate).forEach(a=>{
+    if(ctx.filter && a.currency!==ctx.filter) return;
+    let key = a.saleDate.slice(0,7);
+    if(key < monthKeys[0]) key = monthKeys[0];
+    addFlow(key, convertAmt(assetNet(a), a.currency, rep), 'venda prevista (estimativa)');
   });
 
   const investList = Store.data.investments.filter(i=> !ctx.filter || (i.currency||BASE)===ctx.filter);
@@ -4843,7 +4960,7 @@ setTimeout(()=>{ updateDueAlerts(); tryOpenDueModal(); }, 5000);
 function curLabel(c){ return c==='BRL' ? 'R$' : c; }
 function fillCurrencySelects(){
   const curs = allCurrencies();
-  ['accMoeda','invMoeda','planMoeda','pbMoeda','goalMoeda'].forEach(id=>{
+  ['accMoeda','invMoeda','planMoeda','pbMoeda','goalMoeda','assetMoeda'].forEach(id=>{
     const sel = document.getElementById(id), prev = sel.value;
     sel.innerHTML = curs.map(c=>`<option value="${c}">${c}</option>`).join('');
     sel.value = curs.includes(prev) ? prev : BASE;
@@ -5531,7 +5648,8 @@ const FORM_ON_OPEN = {
   recFormCard: ()=>resetRecForm(),
   rcvFormCard: ()=>resetRcvForm(),
   pbFormCard: ()=>pbFill(null),
-  goalFormCard: ()=>goalFill(null)
+  goalFormCard: ()=>goalFill(null),
+  assetFormCard: ()=>assetFill(null)
 };
 const FORM_ON_CLOSE = { recFormCard: ()=>resetRecForm(), rcvFormCard: ()=>resetRcvForm() };
 function openFormPopup(cardId, title){
@@ -5690,7 +5808,7 @@ function numField(id){
   const r = parseMoneyInput(document.getElementById(id).value);
   return r ? r.value : NaN;
 }
-const MONEY_IDS = ['planCap','planDaily','plSpValor','plItValor','plRzValor','txValor','edValor','recValor','rcvValor','lcValor','tfOut','tfIn','rcValor','qkValor','budLimite','invValor','pbLimite','goalValor','gaValor'];
+const MONEY_IDS = ['planCap','planDaily','plSpValor','plItValor','plRzValor','txValor','edValor','recValor','rcvValor','lcValor','tfOut','tfIn','rcValor','qkValor','budLimite','invValor','pbLimite','goalValor','gaValor','assetValor','assetDivida','sellValor'];
 function updateValChip(id){
   const el = document.getElementById(id), chip = document.querySelector(`[data-chip-for="${id}"]`);
   if(!el || !chip) return;
@@ -6191,6 +6309,7 @@ function renderAll(){
   renderOrcamento();
   renderPeriodBudgets();
   renderGoals();
+  renderAssets();
   renderProjecao();
   renderFaturas();
   renderInvoiceView();
