@@ -736,6 +736,10 @@ select option{background:var(--surface-2);}
 
   #toast{font-size:12px;padding:9px 14px;bottom:14px;}
 }
+.pb-box{max-height:170px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
+.pb-opt{display:flex;align-items:center;gap:8px;cursor:pointer;}
+.pb-opt.sub{padding-left:24px;color:var(--ink-dim);}
+.pb-opt input{width:auto;margin:0;accent-color:var(--gold-stamp);}
 </style>
 </head>
 <body>
@@ -1226,7 +1230,7 @@ select option{background:var(--surface-2);}
 
   <!-- ORÇAMENTO -->
   <div class="view" id="view-orcamento">
-    <div class="view-actions"><button class="btn" type="button" data-popup="budgetFormCard" data-title="Limite de orçamento">+ Definir limite</button></div>
+    <div class="view-actions"><button class="btn" type="button" data-popup="budgetFormCard" data-title="Limite de orçamento">+ Definir limite</button> <button class="btn secondary" type="button" data-popup="pbFormCard">+ Orçamento de período</button></div>
     <div class="grid-2">
       <div class="card form-card" id="budgetFormCard" data-title="Limite de orçamento">
         <div class="section-title">Definir limite por categoria</div>
@@ -1253,6 +1257,25 @@ select option{background:var(--surface-2);}
         <div class="section-title">Progresso do mês</div>
         <div id="budgetList"></div>
       </div>
+    </div>
+    <div class="card form-card" id="pbFormCard">
+      <div class="section-title" id="pbFormTitle">Novo orçamento de período</div>
+      <form id="pbForm">
+        <div class="form-grid">
+          <div class="field"><label>Nome</label><input type="text" id="pbNome" placeholder="Viagens 2027" required></div>
+          <div class="field"><label>Moeda</label><select id="pbMoeda"></select></div>
+          <div class="field"><label>Início</label><input type="date" id="pbIni" required></div>
+          <div class="field"><label>Fim</label><input type="date" id="pbFim" required></div>
+          <div class="field"><label>Limite</label><input type="text" inputmode="decimal" autocomplete="off" id="pbLimite" required><button type="button" class="val-chip" data-chip-for="pbLimite" style="display:none;"></button></div>
+        </div>
+        <p class="hint">Marque o que entra na conta. Planos marcados contam inteiros, mesmo com gastos fora das datas.</p>
+        <div id="pbSources"></div>
+        <button type="submit" class="btn full">Salvar orçamento</button>
+      </form>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <div class="section-title">Orçamentos de período</div>
+      <div id="pbList"></div>
     </div>
   </div>
 
@@ -3002,6 +3025,80 @@ function deleteBudget(id){
 }
 window.deleteBudget = deleteBudget;
 
+/* ---------------- Orçamentos de período ---------------- */
+function getPeriodBudgets(){ if(!Array.isArray(Store.data.periodBudgets)) Store.data.periodBudgets = []; return Store.data.periodBudgets; }
+function pbStats(b){
+  const today = todayISO(), total = daysBetween(b.start,b.end)+1;
+  const elapsed = today<b.start ? 0 : Math.min(total, daysBetween(b.start,today)+1);
+  let spent = 0, running = 0; const noRate = new Set();
+  Store.data.transactions.forEach(t=>{
+    if(!isFlow(t)) return;
+    const inPlan = t.planId && b.plans.includes(t.planId);
+    const inCat = t.type==='expense' && t.date>=b.start && t.date<=b.end && (b.cats.includes(t.category) || b.subs.some(x=>x.c===t.category && x.s===t.subcategory));
+    if(!inPlan && !inCat) return;
+    const from = accCur(t.accountId);
+    if(from!==b.currency){ [from,b.currency].forEach(c=>{ if(rateOf(c)==null) noRate.add(c); }); }
+    const v = convertAmt(t.amount, from, b.currency) * (t.type==='income' ? -1 : 1);
+    spent += v;
+    if(t.date>=b.start && t.date<=today && t.date<=b.end) running += v;
+  });
+  const projected = (elapsed>=7 && elapsed<total) ? spent - running + running/elapsed*total : null;
+  return {spent, total, elapsed, projected, noRate:[...noRate]};
+}
+function pbCardHTML(b){
+  const st = pbStats(b), f = v=>fmtMoney(v,b.currency), pct = st.spent/b.limit*100, rest = b.limit-st.spent, today = todayISO();
+  const src = [...b.cats, ...b.subs.map(x=>catLabel(x.c,x.s)), ...getPlans().filter(p=>b.plans.includes(p.id)).map(p=>'🧳 '+p.name)];
+  let pace;
+  if(today<b.start) pace = `Começa em ${daysBetween(today,b.start)} dia(s)`;
+  else if(today>b.end) pace = `Encerrado: fechou em <b>${pct.toFixed(0)}%</b>`;
+  else if(st.projected===null) pace = st.elapsed>=st.total ? 'Último dia do período' : 'Ritmo disponível após 7 dias de período';
+  else pace = `No ritmo atual fecha em <b style="color:${st.projected>b.limit?'var(--expense)':'var(--income)'};">${(st.projected/b.limit*100).toFixed(0)}%</b> (${f(st.projected)})`;
+  return `<div class="budget-item">
+    <div class="budget-head"><span class="cat">${esc(b.name)}</span><span class="nums">${f(st.spent)} / ${f(b.limit)} <button type="button" class="sub-act" onclick="pbEdit('${b.id}')" title="Editar">✎</button> <button type="button" class="sub-act" onclick="pbDelete('${b.id}')" title="Remover">✕</button></span></div>
+    ${planBar(pct)}
+    <div class="hint">${rest>=0?'Restam <b>'+f(rest)+'</b>':'<b style="color:var(--expense);">Ultrapassado em '+f(-rest)+'</b>'} · ${pace}<br>${fmtDateBR(b.start)} a ${fmtDateBR(b.end)} · ${src.length?esc(src.join(', ')):'sem fonte (edite para escolher)'}${st.noRate.length?'<br>⚠ Sem cotação de '+esc(st.noRate.join(', '))+': valores dessa moeda ficaram de fora':''}</div>
+  </div>`;
+}
+function renderPeriodBudgets(){
+  const today = todayISO(), rank = b => b.end<today ? 2 : (b.start>today ? 1 : 0);
+  const list = [...getPeriodBudgets()].sort((a,b)=> rank(a)-rank(b) || a.end.localeCompare(b.end));
+  document.getElementById('pbList').innerHTML = list.length ? pagedHTML('periodBudgets', list, 5, pbCardHTML)
+    : `<div class="empty-state"><div class="stamp">Nenhum orçamento de período</div></div>`;
+}
+let pbEditId = null;
+function pbFill(b){
+  pbEditId = b ? b.id : null;
+  const $ = id=>document.getElementById(id), y = todayISO().slice(0,4);
+  $('pbForm').reset(); fillCurrencySelects();
+  $('pbFormTitle').textContent = b ? 'Editar orçamento de período' : 'Novo orçamento de período';
+  $('pbNome').value = b ? b.name : ''; $('pbMoeda').value = b ? b.currency : BASE;
+  $('pbIni').value = b ? b.start : y+'-01-01'; $('pbFim').value = b ? b.end : y+'-12-31';
+  $('pbLimite').value = b ? fmtBR(b.limit) : '';
+  const opt = (type,val,label,on,extra='') => `<label class="pb-opt ${extra}"><input type="checkbox" data-t="${type}" value="${esc(val)}" ${on?'checked':''}> ${esc(label)}</label>`;
+  const cats = Store.data.categories.filter(c=>c!=='Fatura').map(c=> opt('cat',c,c,b&&b.cats.includes(c))
+    + subsOf(c).map(s=>opt('sub',JSON.stringify([c,s]),s,b&&b.subs.some(x=>x.c===c&&x.s===s),'sub')).join('')).join('');
+  const plans = getPlans().map(p=>opt('plan',p.id,p.name+(p.status==='arquivado'?' (arquivado)':''),b&&b.plans.includes(p.id))).join('');
+  $('pbSources').innerHTML = `<div class="plan-sub"><span>Categorias</span></div><div class="pb-box">${cats}</div>` + (plans?`<div class="plan-sub"><span>Planos</span></div><div class="pb-box">${plans}</div>`:'');
+}
+document.getElementById('pbForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const $ = id=>document.getElementById(id), limit = numField('pbLimite');
+  const name = $('pbNome').value.trim(), start = $('pbIni').value, end = $('pbFim').value;
+  const picked = t=>[...document.querySelectorAll(`#pbSources input[data-t="${t}"]:checked`)].map(i=>i.value);
+  const cats = picked('cat'), plans = picked('plan');
+  const subs = picked('sub').map(v=>{ const [c,s] = JSON.parse(v); return {c,s}; }).filter(x=>!cats.includes(x.c));
+  if(!name || !start || !end || end<start){ toast('Confira o nome e as datas'); return; }
+  if(isNaN(limit) || limit<=0){ toast('Informe um limite válido'); return; }
+  if(!cats.length && !subs.length && !plans.length){ toast('Marque ao menos uma categoria ou plano'); return; }
+  const data = {name, start, end, currency:$('pbMoeda').value, limit, cats, subs, plans};
+  const old = getPeriodBudgets().find(x=>x.id===pbEditId);
+  if(old) Object.assign(old, data); else getPeriodBudgets().push({id:uid(), ...data});
+  pbEditId = null;
+  Store.save(); toast('Orçamento salvo'); renderAll();
+});
+window.pbEdit = id=>{ const b = getPeriodBudgets().find(x=>x.id===id); if(!b) return; pbFill(b); openFormPopup('pbFormCard'); };
+window.pbDelete = id=>{ if(!confirm('Remover este orçamento? Os lançamentos não mudam.')) return; Store.data.periodBudgets = getPeriodBudgets().filter(x=>x.id!==id); Store.save(); renderAll(); };
+
 /* ---------------- Render: Projeção ---------------- */
 function renderProjecao(){
   const el = document.getElementById('projChart');
@@ -3318,7 +3415,7 @@ document.getElementById('categoryForm').addEventListener('submit', (e)=>{
 function categoryUsageCount(cat){
   const inTx = Store.data.transactions.filter(t=>t.category===cat).length;
   const inRec = Store.data.recurring.filter(r=>r.category===cat).length;
-  const inBud = Store.data.budgets.some(b=>b.category===cat);
+  const inBud = Store.data.budgets.some(b=>b.category===cat) || getPeriodBudgets().some(b=>b.cats.includes(cat) || b.subs.some(x=>x.c===cat));
   return {inTx, inRec, inBud};
 }
 
@@ -3333,6 +3430,7 @@ function renameCategory(oldName){
   Store.data.transactions.forEach(t=>{ if(t.category===oldName) t.category = novoNome; });
   Store.data.recurring.forEach(r=>{ if(r.category===oldName) r.category = novoNome; });
   Store.data.budgets.forEach(b=>{ if(b.category===oldName) b.category = novoNome; });
+  getPeriodBudgets().forEach(b=>{ b.cats = b.cats.map(c=>c===oldName?novoNome:c); b.subs.forEach(x=>{ if(x.c===oldName) x.c = novoNome; }); });
   const sm = getSubMap();
   if(sm[oldName]){ sm[novoNome] = sm[oldName]; delete sm[oldName]; }
   Store.save();
@@ -3838,6 +3936,7 @@ function renameSub(cat, oldName){
   Store.data.transactions.forEach(t=>{ if(t.category===cat && t.subcategory===oldName) t.subcategory = nome; });
   Store.data.recurring.forEach(r=>{ if(r.category===cat && r.subcategory===oldName) r.subcategory = nome; });
   Store.data.budgets.forEach(b=>{ if(b.category===cat && b.subcategory===oldName) b.subcategory = nome; });
+  getPeriodBudgets().forEach(b=>b.subs.forEach(x=>{ if(x.c===cat && x.s===oldName) x.s = nome; }));
   Store.save();
   toast('Subcategoria renomeada — lançamentos existentes foram atualizados');
   renderAll();
@@ -3854,6 +3953,7 @@ function deleteSub(cat, name){
   Store.data.transactions.forEach(t=>{ if(t.category===cat && t.subcategory===name) t.subcategory = null; });
   Store.data.recurring.forEach(r=>{ if(r.category===cat && r.subcategory===name) r.subcategory = null; });
   Store.data.budgets = Store.data.budgets.filter(b=> !(b.category===cat && b.subcategory===name));
+  getPeriodBudgets().forEach(b=>{ b.subs = b.subs.filter(x=>!(x.c===cat && x.s===name)); });
   Store.save();
   toast('Subcategoria removida');
   renderAll();
@@ -4608,7 +4708,7 @@ setTimeout(()=>{ updateDueAlerts(); tryOpenDueModal(); }, 5000);
 function curLabel(c){ return c==='BRL' ? 'R$' : c; }
 function fillCurrencySelects(){
   const curs = allCurrencies();
-  ['accMoeda','invMoeda','planMoeda'].forEach(id=>{
+  ['accMoeda','invMoeda','planMoeda','pbMoeda'].forEach(id=>{
     const sel = document.getElementById(id), prev = sel.value;
     sel.innerHTML = curs.map(c=>`<option value="${c}">${c}</option>`).join('');
     sel.value = curs.includes(prev) ? prev : BASE;
@@ -5294,7 +5394,8 @@ document.addEventListener('submit', ()=>{ popupSubmitting = true; setTimeout(()=
 const FORM_ON_OPEN = {
   txFormCard: ()=>{ document.getElementById('txForm').reset(); document.getElementById('txData').value = todayISO(); applyTxDefaults(); },
   recFormCard: ()=>resetRecForm(),
-  rcvFormCard: ()=>resetRcvForm()
+  rcvFormCard: ()=>resetRcvForm(),
+  pbFormCard: ()=>pbFill(null)
 };
 const FORM_ON_CLOSE = { recFormCard: ()=>resetRecForm(), rcvFormCard: ()=>resetRcvForm() };
 function openFormPopup(cardId, title){
@@ -5453,7 +5554,7 @@ function numField(id){
   const r = parseMoneyInput(document.getElementById(id).value);
   return r ? r.value : NaN;
 }
-const MONEY_IDS = ['planCap','planDaily','plSpValor','plItValor','plRzValor','txValor','edValor','recValor','rcvValor','lcValor','tfOut','tfIn','rcValor','qkValor','budLimite','invValor'];
+const MONEY_IDS = ['planCap','planDaily','plSpValor','plItValor','plRzValor','txValor','edValor','recValor','rcvValor','lcValor','tfOut','tfIn','rcValor','qkValor','budLimite','invValor','pbLimite'];
 function updateValChip(id){
   const el = document.getElementById(id), chip = document.querySelector(`[data-chip-for="${id}"]`);
   if(!el || !chip) return;
@@ -5683,6 +5784,7 @@ function planDelete(id){
   if(!confirm('Excluir o plano? Os lançamentos feitos nele continuam no extrato (só perdem a ligação com o plano).')) return;
   Store.data.transactions.forEach(t=>{ if(t.planId===id){ delete t.planId; delete t.planItemId; } });
   Store.data.plans = getPlans().filter(p=>p.id!==id);
+  getPeriodBudgets().forEach(b=>{ b.plans = b.plans.filter(x=>x!==id); });
   if(getSettings().currentPlanId===id) getSettings().currentPlanId = null;
   Store.save(); renderAll();
 }
@@ -5927,6 +6029,7 @@ function renderAll(){
   updatePlanChip();
   renderInvestimentos();
   renderOrcamento();
+  renderPeriodBudgets();
   renderProjecao();
   renderFaturas();
   renderInvoiceView();
