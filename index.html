@@ -771,7 +771,7 @@ select option{background:var(--surface-2);}
       <div class="nav-group" data-group="plan">
         <div class="nav-group-label" data-toggle-group="plan">Planejamento <span class="chev">▾</span></div>
         <div class="nav-items">
-          <button data-view="planos" data-title="🧳 Planos">🧳 Planos</button>
+          <button data-view="planos" data-title="🗂️ Planos">🗂️ Planos</button>
           <button data-view="orcamento" data-title="🎯 Orçamento">🎯 Orçamento</button>
           <button data-view="projecao" data-title="🔮 Projeção">🔮 Projeção</button>
         </div>
@@ -930,7 +930,7 @@ select option{background:var(--surface-2);}
               <textarea id="txNota" rows="2" placeholder="Ex: pago no débito, dividido com fulano..."></textarea>
             </div>
             <div class="field" id="txPlanWrap" style="grid-column:1/-1;display:none;">
-              <label>Plano de viagem</label>
+              <label>Plano</label>
               <select id="txPlan"></select>
             </div>
           </div>
@@ -970,7 +970,8 @@ select option{background:var(--surface-2);}
   <!-- PLANOS -->
   <div class="view" id="view-planos">
     <div class="view-actions"><button class="btn" type="button" data-popup="planFormCard" data-title="Novo plano">+ Novo plano</button></div>
-    <p class="hint" style="margin:0 0 14px 0;">Planos de gastos para um período (viagem, evento, feriado): teto do dia a dia, itens planejados e relatório. Os lançamentos do plano entram no saldo e nas despesas, mas não no orçamento mensal por categoria.</p>
+    <p class="hint" style="margin:0 0 14px 0;">Planos de gastos para um período (viagem, mudança, manutenção, estudos...): teto do dia a dia, itens planejados e relatório. Os lançamentos do plano entram no saldo e nas despesas, mas não no orçamento mensal por categoria.</p>
+    <div id="planFilter" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"></div>
     <div id="planList"></div>
     <details class="card" style="margin-top:8px;"><summary id="planArchSummary" style="cursor:pointer;font-weight:600;">Planos arquivados</summary><div id="planArchList" style="margin-top:12px;"></div></details>
 
@@ -978,7 +979,8 @@ select option{background:var(--surface-2);}
       <div class="section-title" id="planFormTitle">Novo plano</div>
       <form id="planForm">
         <div class="form-grid">
-          <div class="field" style="grid-column:1/-1;"><label>Nome</label><input type="text" id="planNome" required placeholder="Ex: Férias na Alemanha"></div>
+          <div class="field" style="grid-column:1/-1;"><label>Nome</label><input type="text" id="planNome" required placeholder="Ex: Mudança, revisão do carro, curso..."></div>
+          <div class="field"><label>Tipo</label><select id="planTipo"></select></div>
           <div class="field"><label>Início</label><input type="date" id="planStart" required></div>
           <div class="field"><label>Fim</label><input type="date" id="planEnd" required></div>
           <div class="field"><label>Moeda do plano</label><select id="planMoeda"></select></div>
@@ -986,7 +988,7 @@ select option{background:var(--surface-2);}
           <div class="field"><label>Teto por dia (opcional)</label><input type="text" inputmode="decimal" autocomplete="off" id="planDaily" placeholder="Total ÷ dias"><button type="button" class="val-chip" data-chip-for="planDaily" style="display:none;"></button></div>
           <div class="field"><label>Notas</label><input type="text" id="planNota"></div>
         </div>
-        <p class="hint" style="margin-top:8px;">O teto do dia a dia não inclui os itens planejados (passagem, imprevistos...), que você cadastra depois com barra própria.</p>
+        <p class="hint" style="margin-top:8px;">O teto do dia a dia não inclui os itens planejados (compras grandes, imprevistos...), que você cadastra depois com barra própria.</p>
         <button type="submit" class="btn full" id="planSubmit">Criar plano</button>
         <button type="button" class="btn full secondary" id="planCancel" style="display:none;margin-top:8px;">Cancelar edição</button>
       </form>
@@ -1230,7 +1232,7 @@ select option{background:var(--surface-2);}
 
   <!-- ORÇAMENTO -->
   <div class="view" id="view-orcamento">
-    <div class="view-actions"><button class="btn" type="button" data-popup="budgetFormCard" data-title="Limite de orçamento">+ Definir limite</button> <button class="btn secondary" type="button" data-popup="pbFormCard">+ Orçamento de período</button></div>
+    <div class="view-actions"><button class="btn" type="button" data-popup="budgetFormCard" data-title="Limite de orçamento">+ Definir limite</button> <button class="btn secondary" type="button" data-popup="pbFormCard">+ Orçamento de período</button> <button class="btn secondary" type="button" data-popup="goalFormCard">+ Meta de economia</button></div>
     <div class="grid-2">
       <div class="card form-card" id="budgetFormCard" data-title="Limite de orçamento">
         <div class="section-title">Definir limite por categoria</div>
@@ -1262,7 +1264,7 @@ select option{background:var(--surface-2);}
       <div class="section-title" id="pbFormTitle">Novo orçamento de período</div>
       <form id="pbForm">
         <div class="form-grid">
-          <div class="field"><label>Nome</label><input type="text" id="pbNome" placeholder="Viagens 2027" required></div>
+          <div class="field"><label>Nome</label><input type="text" id="pbNome" placeholder="Ex: Livros 2027" required></div>
           <div class="field"><label>Moeda</label><select id="pbMoeda"></select></div>
           <div class="field"><label>Início</label><input type="date" id="pbIni" required></div>
           <div class="field"><label>Fim</label><input type="date" id="pbFim" required></div>
@@ -1276,6 +1278,37 @@ select option{background:var(--surface-2);}
     <div class="card" style="margin-top:16px;">
       <div class="section-title">Orçamentos de período</div>
       <div id="pbList"></div>
+    </div>
+    <div class="card form-card" id="goalFormCard">
+      <div class="section-title" id="goalFormTitle">Nova meta de economia</div>
+      <form id="goalForm">
+        <div class="form-grid">
+          <div class="field"><label>Objetivo</label><input type="text" id="goalNome" placeholder="Ex: Reserva" required></div>
+          <div class="field"><label>Plano (opcional)</label><select id="goalPlano"></select></div>
+          <div class="field"><label>Valor da meta</label><input type="text" inputmode="decimal" autocomplete="off" id="goalValor" required><button type="button" class="val-chip" data-chip-for="goalValor" style="display:none;"></button></div>
+          <div class="field"><label>Moeda</label><select id="goalMoeda"></select></div>
+          <div class="field"><label>Começa em</label><input type="date" id="goalIni" required></div>
+          <div class="field"><label>Data-alvo</label><input type="date" id="goalFim" required></div>
+          <div class="field"><label>Como medir</label><select id="goalModo"><option value="auto">Sobra automática</option><option value="manual">Guardado manual</option><option value="conta">Saldo de uma conta</option></select></div>
+          <div class="field" id="goalContaWrap" style="display:none;"><label>Conta</label><select id="goalConta"></select></div>
+        </div>
+        <p class="hint">Sobra automática = entradas − saídas do período. Duas metas automáticas no mesmo período contam a mesma sobra.</p>
+        <button type="submit" class="btn full">Salvar meta</button>
+      </form>
+    </div>
+    <div class="card form-card" id="goalAddCard">
+      <div class="section-title" id="goalAddTitle">Guardar na meta</div>
+      <form id="goalAddForm">
+        <div class="form-grid">
+          <div class="field"><label>Movimento</label><select id="gaTipo"><option value="1">Guardei</option><option value="-1">Retirei</option></select></div>
+          <div class="field"><label>Valor</label><input type="text" inputmode="decimal" autocomplete="off" id="gaValor" required><button type="button" class="val-chip" data-chip-for="gaValor" style="display:none;"></button></div>
+        </div>
+        <button type="submit" class="btn full">Registrar</button>
+      </form>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <div class="section-title">Metas de economia</div>
+      <div id="goalList"></div>
     </div>
   </div>
 
@@ -1475,7 +1508,7 @@ select option{background:var(--surface-2);}
           <textarea id="qkNota" rows="2" placeholder="Qualquer detalhe pra lembrar depois"></textarea>
         </div>
         <div class="field" id="qkTripWrap" style="grid-column:1/-1;display:none;">
-          <label class="check-row" style="margin-top:0;"><input type="checkbox" id="qkTrip"> É gasto de viagem / plano?</label>
+          <label class="check-row" style="margin-top:0;"><input type="checkbox" id="qkTrip"> É gasto de um plano?</label>
         </div>
         <div class="field" id="qkPlanWrap" style="grid-column:1/-1;display:none;">
           <label>Plano</label>
@@ -1539,7 +1572,7 @@ select option{background:var(--surface-2);}
           <textarea id="edNota" rows="2"></textarea>
         </div>
         <div class="field" id="edPlanWrap" style="grid-column:1/-1;display:none;">
-          <label>Plano de viagem</label>
+          <label>Plano</label>
           <select id="edPlan"></select>
         </div>
         <div class="field" style="grid-column:1/-1;">
@@ -1715,7 +1748,7 @@ select option{background:var(--surface-2);}
   <div class="modal-head"><h3 id="plItTitle">Item planejado</h3><button class="modal-close" type="button" data-close-modal="planItemModal">×</button></div>
   <form id="planItemForm"><div class="form-grid">
     <div class="field" style="grid-column:1/-1;"><label>Descrição</label><input type="text" id="plItDesc" required placeholder="Ex: Passagem, levar o gato, hospedagem..."></div>
-    <div class="field"><label>Grupo</label><select id="plItGroup"><option value="antes">Antes da viagem</option><option value="imprevisto">Imprevisto planejado</option><option value="durante">Durante a viagem (extra)</option></select></div>
+    <div class="field"><label>Grupo</label><select id="plItGroup"><option value="antes">Antes do plano</option><option value="imprevisto">Imprevisto planejado</option><option value="durante">Durante o plano (extra)</option></select></div>
     <div class="field"><label id="plItValorLbl">Valor planejado</label><input type="text" inputmode="decimal" autocomplete="off" id="plItValor" required><button type="button" class="val-chip" data-chip-for="plItValor" style="display:none;"></button></div>
     <div class="field"><label>Pagar até (previsão)</label><input type="date" id="plItPay"></div>
     <div class="field"><label>Dia de uso (opcional)</label><input type="date" id="plItUse"></div>
@@ -3047,7 +3080,7 @@ function pbStats(b){
 }
 function pbCardHTML(b){
   const st = pbStats(b), f = v=>fmtMoney(v,b.currency), pct = st.spent/b.limit*100, rest = b.limit-st.spent, today = todayISO();
-  const src = [...b.cats, ...b.subs.map(x=>catLabel(x.c,x.s)), ...getPlans().filter(p=>b.plans.includes(p.id)).map(p=>'🧳 '+p.name)];
+  const src = [...b.cats, ...b.subs.map(x=>catLabel(x.c,x.s)), ...getPlans().filter(p=>b.plans.includes(p.id)).map(p=>planIcon(p)+' '+p.name)];
   let pace;
   if(today<b.start) pace = `Começa em ${daysBetween(today,b.start)} dia(s)`;
   else if(today>b.end) pace = `Encerrado: fechou em <b>${pct.toFixed(0)}%</b>`;
@@ -3098,6 +3131,108 @@ document.getElementById('pbForm').addEventListener('submit', e=>{
 });
 window.pbEdit = id=>{ const b = getPeriodBudgets().find(x=>x.id===id); if(!b) return; pbFill(b); openFormPopup('pbFormCard'); };
 window.pbDelete = id=>{ if(!confirm('Remover este orçamento? Os lançamentos não mudam.')) return; Store.data.periodBudgets = getPeriodBudgets().filter(x=>x.id!==id); Store.save(); renderAll(); };
+
+/* ---------------- Metas de economia ---------------- */
+function getGoals(){ if(!Array.isArray(Store.data.goals)) Store.data.goals = []; return Store.data.goals; }
+// meta ligada a um plano segue teto, início e moeda do plano
+function goalView(g){ const p = getPlans().find(x=>x.id===g.planId); return p ? {...g, target:planNeed(p), end:p.start, currency:p.currency} : g; }
+function planNeed(p){ const st = planStats(p); return Math.max(0, p.cap-st.totalDaily) + st.items.reduce((s,x)=>s+x.rem,0); }
+function planReserveHTML(pl){
+  const f = v=>fmtMoney(v,pl.currency), need = planNeed(pl), g = getGoals().find(x=>x.planId===pl.id);
+  if(!g) return `<div class="meta" style="margin-top:6px;">Ainda precisa de <b>${f(need)}</b> <button type="button" class="btn small secondary" onclick="goalForPlan('${pl.id}')">+ Reservar</button></div>`;
+  const has = goalStats(goalView(g)).saved;
+  return `<div class="meta" style="margin-top:6px;">Precisa <b>${f(need)}</b> · reservado <b>${f(has)}</b> · ${has>=need?'<b style="color:var(--income);">coberto</b>':'falta <b>'+f(need-has)+'</b>'}</div>`;
+}
+window.goalForPlan = id=>{ goalFill(null); document.getElementById('goalPlano').value = id; document.getElementById('goalModo').value = 'manual'; goalSyncMode(); goalSyncPlan(); openFormPopup('goalFormCard'); };
+function goalStats(g){
+  const today = todayISO(), until = today<g.end ? today : g.end, noRate = new Set();
+  let saved = 0;
+  if(g.mode==='conta'){
+    const from = accCur(g.accountId);
+    if(from!==g.currency) [from,g.currency].forEach(c=>{ if(rateOf(c)==null) noRate.add(c); });
+    saved = convertAmt(accountBalance(g.accountId), from, g.currency);
+  }
+  else if(g.mode==='manual') saved = (g.entries||[]).reduce((s,x)=>s+x.amount,0);
+  else Store.data.transactions.forEach(t=>{
+    if(!isFlow(t) || t.date<g.start || t.date>until) return;
+    const from = accCur(t.accountId);
+    if(from!==g.currency) [from,g.currency].forEach(c=>{ if(rateOf(c)==null) noRate.add(c); });
+    saved += convertAmt(t.amount, from, g.currency) * (t.type==='income' ? 1 : -1);
+  });
+  const total = Math.max(1, daysBetween(g.start,g.end)+1);
+  const elapsed = today<g.start ? 0 : Math.min(total, daysBetween(g.start,today)+1);
+  return {saved, elapsed, total, noRate:[...noRate], projected: (g.mode!=='conta' && elapsed>=30 && today<g.end) ? saved/elapsed*total : null};
+}
+function goalCardHTML(raw){
+  const g = goalView(raw), st = goalStats(g), f = v=>fmtMoney(v,g.currency), today = todayISO();
+  const pct = g.target>0 ? st.saved/g.target*100 : 0, left = g.target-st.saved;
+  let info;
+  if(left<=0) info = '<b style="color:var(--income);">Meta alcançada</b>';
+  else if(today>=g.end) info = `Prazo encerrado: chegou a <b>${pct.toFixed(0)}%</b>`;
+  else {
+    const months = Math.max(1, daysBetween(today<g.start?g.start:today, g.end)/30.44);
+    info = `Faltam <b>${f(left)}</b> (${f(left/months)} por mês)<br>` + (g.mode==='conta' ? 'Acompanha o saldo atual da conta' : st.projected===null ? 'Previsão disponível após 30 dias de período'
+      : `No ritmo atual chega a <b>${Math.max(0,st.projected/g.target*100).toFixed(0)}%</b> até a data`);
+  }
+  const plan = getPlans().find(p=>p.id===g.planId);
+  return `<div class="budget-item">
+    <div class="budget-head"><span class="cat">${esc(g.name)}</span><span class="nums">${f(st.saved)} / ${f(g.target)} <button type="button" class="sub-act" onclick="goalEdit('${g.id}')" title="Editar">✎</button> <button type="button" class="sub-act" onclick="goalDelete('${g.id}')" title="Remover">✕</button></span></div>
+    <div class="budget-track"><div class="budget-fill ok" style="width:${Math.max(0,Math.min(100,pct))}%"></div></div>
+    <div class="hint">${info}<br>${fmtDateBR(g.start)} a ${fmtDateBR(g.end)} · ${g.mode==='manual'?'manual':g.mode==='conta'?'saldo de '+esc(accountName(g.accountId)):'sobra automática'}${plan?' · '+planIcon(plan)+' '+esc(plan.name):''}${st.noRate.length?'<br>⚠ Sem cotação de '+esc(st.noRate.join(', '))+': valores dessa moeda ficaram de fora':''}</div>
+    ${g.mode==='manual'?`<div class="plan-actions"><button type="button" class="btn small" onclick="goalAdd('${g.id}')">+ Guardar / retirar</button>${(g.entries||[]).length?`<button type="button" class="btn small secondary" onclick="goalUndo('${g.id}')">Desfazer último</button>`:''}</div>`:''}
+  </div>`;
+}
+function renderGoals(){
+  const list = getGoals().slice().sort((a,b)=>goalView(a).end.localeCompare(goalView(b).end));
+  document.getElementById('goalList').innerHTML = list.length ? pagedHTML('goals', list, 5, goalCardHTML)
+    : `<div class="empty-state"><div class="stamp">Nenhuma meta criada</div></div>`;
+}
+let goalEditId = null, goalAddId = null;
+function goalSyncPlan(){
+  const $ = id=>document.getElementById(id), p = getPlans().find(x=>x.id===$('goalPlano').value);
+  ['goalValor','goalMoeda','goalFim'].forEach(id=>$(id).disabled = !!p);
+  if(!p) return;
+  $('goalValor').value = fmtBR(planNeed(p)); $('goalMoeda').value = p.currency; $('goalFim').value = p.start;
+  if(!$('goalNome').value) $('goalNome').value = p.name;
+}
+function goalSyncMode(){ document.getElementById('goalContaWrap').style.display = document.getElementById('goalModo').value==='conta' ? '' : 'none'; }
+document.getElementById('goalModo').addEventListener('change', goalSyncMode);
+function goalFill(raw){
+  const $ = id=>document.getElementById(id), g = raw && goalView(raw);
+  goalEditId = g ? g.id : null;
+  $('goalForm').reset(); fillCurrencySelects();
+  $('goalFormTitle').textContent = g ? 'Editar meta' : 'Nova meta de economia';
+  $('goalPlano').innerHTML = '<option value="">Sem plano</option>' + getPlans().filter(p=>p.status!=='arquivado' || (g&&g.planId===p.id)).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  $('goalPlano').value = (g&&g.planId) || '';
+  $('goalNome').value = g ? g.name : ''; $('goalValor').value = g ? fmtBR(g.target) : ''; $('goalMoeda').value = g ? g.currency : BASE;
+  $('goalIni').value = g ? g.start : todayISO(); $('goalFim').value = g ? g.end : ''; $('goalModo').value = g ? g.mode : 'auto';
+  $('goalConta').innerHTML = Store.data.accounts.map(a=>`<option value="${a.id}">${esc(a.name)} (${a.currency||BASE})</option>`).join('');
+  if(g && g.accountId) $('goalConta').value = g.accountId;
+  goalSyncMode();
+  goalSyncPlan();
+}
+document.getElementById('goalPlano').addEventListener('change', goalSyncPlan);
+document.getElementById('goalForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const $ = id=>document.getElementById(id), target = numField('goalValor');
+  const data = {name:$('goalNome').value.trim(), planId:$('goalPlano').value||null, target, currency:$('goalMoeda').value, start:$('goalIni').value, end:$('goalFim').value, mode:$('goalModo').value, accountId:$('goalConta').value};
+  if(!data.name || !data.start || !data.end || data.end<data.start){ toast('Confira o nome e as datas (a data-alvo vem depois do começo)'); return; }
+  if(!data.planId && (isNaN(target) || target<=0)){ toast('Informe um valor de meta válido'); return; }
+  const old = getGoals().find(x=>x.id===goalEditId);
+  if(old) Object.assign(old, data); else getGoals().push({id:uid(), entries:[], ...data});
+  Store.save(); toast('Meta salva'); renderAll();
+});
+document.getElementById('goalAddForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const g = getGoals().find(x=>x.id===goalAddId), v = numField('gaValor');
+  if(!g || isNaN(v) || v<=0){ toast('Informe um valor válido'); return; }
+  (g.entries = g.entries||[]).push({date:todayISO(), amount:v*Number(document.getElementById('gaTipo').value)});
+  Store.save(); toast('Registrado'); renderAll();
+});
+window.goalAdd = id=>{ const g = getGoals().find(x=>x.id===id); if(!g) return; goalAddId = id; document.getElementById('goalAddForm').reset(); document.getElementById('goalAddTitle').textContent = `${g.name} (${curLabel(goalView(g).currency)})`; openFormPopup('goalAddCard'); };
+window.goalUndo = id=>{ const g = getGoals().find(x=>x.id===id); if(!g || !confirm('Desfazer o último registro?')) return; g.entries.pop(); Store.save(); renderAll(); };
+window.goalEdit = id=>{ const g = getGoals().find(x=>x.id===id); if(!g) return; goalFill(g); openFormPopup('goalFormCard'); };
+window.goalDelete = id=>{ if(!confirm('Remover esta meta? Os lançamentos não mudam.')) return; Store.data.goals = getGoals().filter(x=>x.id!==id); Store.save(); renderAll(); };
 
 /* ---------------- Render: Projeção ---------------- */
 function renderProjecao(){
@@ -3591,7 +3726,7 @@ function renderRapidos(){
       <div class="draft-body">
         <div class="desc">${esc(d.description) || '<span style="color:var(--ink-faint);">(sem descrição)</span>'}</div>
         <div class="meta">
-          <span class="tag">${d.type==='income'?'Receita':'Despesa'}</span>${d.planId?`<span class="tag">🧳 ${esc((getPlans().find(p=>p.id===d.planId)||{}).name||'plano')}</span>`:''}
+          <span class="tag">${d.type==='income'?'Receita':'Despesa'}</span>${d.planId?`<span class="tag">${planIcon(getPlans().find(p=>p.id===d.planId))} ${esc((getPlans().find(p=>p.id===d.planId)||{}).name||'plano')}</span>`:''}
           <span style="color:${d.type==='income'?'var(--income)':'var(--expense)'};font-family:var(--font-mono);font-weight:700;">${d.amount!=null ? d.amount.toLocaleString('pt-BR',{minimumFractionDigits:2}) : 'valor a definir'}</span>
           · ${when}
         </div>
@@ -4708,7 +4843,7 @@ setTimeout(()=>{ updateDueAlerts(); tryOpenDueModal(); }, 5000);
 function curLabel(c){ return c==='BRL' ? 'R$' : c; }
 function fillCurrencySelects(){
   const curs = allCurrencies();
-  ['accMoeda','invMoeda','planMoeda','pbMoeda'].forEach(id=>{
+  ['accMoeda','invMoeda','planMoeda','pbMoeda','goalMoeda'].forEach(id=>{
     const sel = document.getElementById(id), prev = sel.value;
     sel.innerHTML = curs.map(c=>`<option value="${c}">${c}</option>`).join('');
     sel.value = curs.includes(prev) ? prev : BASE;
@@ -5395,7 +5530,8 @@ const FORM_ON_OPEN = {
   txFormCard: ()=>{ document.getElementById('txForm').reset(); document.getElementById('txData').value = todayISO(); applyTxDefaults(); },
   recFormCard: ()=>resetRecForm(),
   rcvFormCard: ()=>resetRcvForm(),
-  pbFormCard: ()=>pbFill(null)
+  pbFormCard: ()=>pbFill(null),
+  goalFormCard: ()=>goalFill(null)
 };
 const FORM_ON_CLOSE = { recFormCard: ()=>resetRecForm(), rcvFormCard: ()=>resetRcvForm() };
 function openFormPopup(cardId, title){
@@ -5554,7 +5690,7 @@ function numField(id){
   const r = parseMoneyInput(document.getElementById(id).value);
   return r ? r.value : NaN;
 }
-const MONEY_IDS = ['planCap','planDaily','plSpValor','plItValor','plRzValor','txValor','edValor','recValor','rcvValor','lcValor','tfOut','tfIn','rcValor','qkValor','budLimite','invValor','pbLimite'];
+const MONEY_IDS = ['planCap','planDaily','plSpValor','plItValor','plRzValor','txValor','edValor','recValor','rcvValor','lcValor','tfOut','tfIn','rcValor','qkValor','budLimite','invValor','pbLimite','goalValor','gaValor'];
 function updateValChip(id){
   const el = document.getElementById(id), chip = document.querySelector(`[data-chip-for="${id}"]`);
   if(!el || !chip) return;
@@ -5645,13 +5781,13 @@ document.querySelectorAll('.draft-info').forEach(b=>b.addEventListener('click', 
 document.getElementById('draftsInfoModal').addEventListener('mousedown', e=>{ if(e.target.id==='draftsInfoModal') closeModal('draftsInfoModal'); });
 
 /* =====================================================================
-   Planos de gastos (viagens, eventos...) — Entrega 1
+   Planos de gastos (de qualquer tipo) — Entrega 1
    ===================================================================== */
 ['planSpendModal','planItemModal','planRealizeModal','planReportModal'].forEach(id=>{
   const el = document.getElementById(id);
   el.addEventListener('mousedown', e=>{ if(e.target===el) closeModal(id); });
 });
-const PLAN_GROUPS = {antes:'Antes da viagem', imprevisto:'Imprevistos planejados', durante:'Durante a viagem (extras)'};
+const PLAN_GROUPS = {antes:'Antes do plano', imprevisto:'Imprevistos planejados', durante:'Durante o plano (extras)'};
 function getPlans(){ if(!Array.isArray(Store.data.plans)) Store.data.plans = []; return Store.data.plans; }
 function planDaysList(pl){ const out = []; let d = pl.start; for(let i=0;i<400 && d<=pl.end;i++){ out.push(d); d = addDaysISO(d,1); } return out; }
 function planSigned(t, pl){ const v = convertAmt(t.amount, accCur(t.accountId), pl.currency); return t.type==='income' ? -v : v; }
@@ -5681,13 +5817,14 @@ function planCardHTML(pl, active){
   const isOpen = planOpen[pl.id]!==undefined ? planOpen[pl.id] : getPlans().filter(x=>x.status!=='arquivado').length===1;
   const today = todayISO();
   let html = `<div class="plan-card">
-    <div class="plan-head"><div><div class="nm">🧳 ${esc(pl.name)}</div>
-      <div class="meta">${fmtDateBR(pl.start)} a ${fmtDateBR(pl.end)} · ${st.n} dia(s) · teto por dia ${f(st.dailyCap)}${pl.note?' · 📝 '+esc(pl.note):''}</div></div>
+    <div class="plan-head"><div><div class="nm">${planIcon(pl)} ${esc(pl.name)}</div>
+      <div class="meta">${esc(planKind(pl))} · ${fmtDateBR(pl.start)} a ${fmtDateBR(pl.end)} · ${st.n} dia(s) · teto por dia ${f(st.dailyCap)}${pl.note?' · 📝 '+esc(pl.note):''}</div></div>
       <button class="btn small secondary" onclick="planToggle('${pl.id}')">${isOpen?'Recolher':'Ver detalhes'}</button></div>
     <div class="imp-line" style="margin-bottom:4px;"><b>Dia a dia:</b> ${f(st.totalDaily)} / ${f(st.cap)} · <b>${pct.toFixed(0)}%</b></div>
     ${planBar(pct, 12)}
-    <div class="meta" style="margin-top:6px;">Saldo da viagem: <b style="color:${st.saldo>=0?'var(--income)':'var(--expense)'};">${f(st.saldo)}</b>${st.saldo<0?' (estourou o teto)':' ainda disponível'}`
+    <div class="meta" style="margin-top:6px;">Saldo do dia a dia: <b style="color:${st.saldo>=0?'var(--income)':'var(--expense)'};">${f(st.saldo)}</b>${st.saldo<0?' (estourou o teto)':' ainda disponível'}`
     + (st.elapsed>0 && today<=pl.end ? ` · no ritmo atual fecha em <b>${f(st.projected)}</b> (${st.cap>0?(st.projected/st.cap*100).toFixed(0):0}%)` : '') + `</div>`;
+  if(active) html += planReserveHTML(pl);
   if(st.items.length) html += `<div class="meta" style="margin-top:4px;">Planejados: realizado <b>${f(st.realizedItems)}</b> de ${f(st.plannedTotal)} · total do plano (dia a dia + realizados): <b>${f(st.grandTotal)}</b></div>`;
   if(active) html += `<div class="plan-actions"><button class="btn small ${isCur?'':'secondary'}" onclick="planSetCurrent('${pl.id}')">📍 ${isCur?'Plano atual ✓':'Usar como atual'}</button><button class="btn small" onclick="planSpend('${pl.id}')">+ Gasto</button><button class="btn small secondary" onclick="planAddItem('${pl.id}')">+ Item planejado</button><button class="btn small secondary" onclick="planReport('${pl.id}')">Relatório</button><button class="btn small secondary" onclick="planEdit('${pl.id}')">Editar</button><button class="btn small secondary" onclick="planArchive('${pl.id}',true)">Arquivar</button><button class="tx-del" onclick="planDelete('${pl.id}')" title="Excluir">✕</button></div>`;
   if(isOpen){
@@ -5720,15 +5857,36 @@ function planCardHTML(pl, active){
   }
   return html + `</div>`;
 }
+const PLAN_TYPES = {'Viagem':'🧳','Mudança':'📦','Manutenção':'🔧','Pessoal':'👤','Estudos':'📚','Outro':'📌'};
+// planos antigos não têm tipo: eram todos de viagem
+function planKind(p){ return (p && p.kind) || 'Viagem'; }
+function planIcon(p){ return PLAN_TYPES[planKind(p)] || '📌'; }
+function fillPlanTypes(cur){
+  const all = [...new Set([...Object.keys(PLAN_TYPES), ...getPlans().map(planKind), cur])];
+  const sel = document.getElementById('planTipo');
+  sel.innerHTML = all.map(k=>`<option value="${esc(k)}">${PLAN_TYPES[k]||'📌'} ${esc(k)}</option>`).join('') + '<option value="__novo">+ Novo tipo…</option>';
+  sel.value = cur;
+}
+document.getElementById('planTipo').addEventListener('change', e=>{
+  if(e.target.value!=='__novo') return;
+  const n = (prompt('Nome do novo tipo de plano:')||'').trim();
+  fillPlanTypes(n && n!=='__novo' ? n : 'Outro');
+});
+let planFilter = '';
+document.getElementById('planFilter').addEventListener('click', e=>{ const b = e.target.closest('[data-kind]'); if(b){ planFilter = b.dataset.kind; renderPlanos(); } });
 function renderPlanos(){
   const plans = getPlans();
-  const act = plans.filter(p=>p.status!=='arquivado'), arc = plans.filter(p=>p.status==='arquivado');
+  const kinds = [...new Set(plans.map(planKind))];
+  if(planFilter && !kinds.includes(planFilter)) planFilter = '';
+  document.getElementById('planFilter').innerHTML = kinds.length>1 ? ['',...kinds].map(k=>`<button type="button" class="btn small ${k===planFilter?'':'secondary'}" data-kind="${esc(k)}">${k ? (PLAN_TYPES[k]||'📌')+' '+esc(k) : 'Todos'}</button>`).join('') : '';
+  const shown = plans.filter(p=>!planFilter || planKind(p)===planFilter);
+  const act = shown.filter(p=>p.status!=='arquivado'), arc = shown.filter(p=>p.status==='arquivado');
   document.getElementById('planList').innerHTML = act.length ? act.map(p=>planCardHTML(p,true)).join('')
     : `<div class="empty-state"><div class="stamp">Nenhum plano ativo</div></div>`;
   document.getElementById('planArchSummary').textContent = `Planos arquivados (${arc.length})`;
   document.getElementById('planArchList').innerHTML = arc.length ? arc.map(p=>{
     const st = planStats(p), f = v=>fmtMoney(v,p.currency);
-    return `<div class="rec-item"><div><div class="desc">🧳 ${esc(p.name)}</div><div class="meta">${fmtDateBR(p.start)} a ${fmtDateBR(p.end)} · dia a dia ${f(st.totalDaily)} de ${f(st.cap)} · total ${f(st.grandTotal)}</div></div><span></span>
+    return `<div class="rec-item"><div><div class="desc">${planIcon(p)} ${esc(p.name)}</div><div class="meta">${fmtDateBR(p.start)} a ${fmtDateBR(p.end)} · dia a dia ${f(st.totalDaily)} de ${f(st.cap)} · total ${f(st.grandTotal)}</div></div><span></span>
       <div style="display:flex;gap:6px;"><button class="btn small secondary" onclick="planReport('${p.id}')">Relatório</button><button class="btn small secondary" onclick="planArchive('${p.id}',false)">Reabrir</button><button class="tx-del" onclick="planDelete('${p.id}')" title="Excluir">✕</button></div></div>`;
   }).join('') : `<div class="meta">Nenhum plano arquivado.</div>`;
 }
@@ -5744,6 +5902,7 @@ function resetPlanForm(){
   planEditId = null;
   document.getElementById('planForm').reset();
   document.getElementById('planStart').value = todayISO(); document.getElementById('planEnd').value = todayISO();
+  fillPlanTypes(planFilter || 'Viagem');
   document.getElementById('planFormTitle').textContent = 'Novo plano';
   document.getElementById('planSubmit').textContent = 'Criar plano';
   document.getElementById('planCancel').style.display = 'none';
@@ -5754,7 +5913,7 @@ document.getElementById('planCancel').addEventListener('click', ()=>closeFormPop
 function planEdit(id){
   const pl = getPlans().find(p=>p.id===id); if(!pl) return;
   planEditId = id;
-  document.getElementById('planNome').value = pl.name; document.getElementById('planStart').value = pl.start; document.getElementById('planEnd').value = pl.end;
+  document.getElementById('planNome').value = pl.name; fillPlanTypes(planKind(pl)); document.getElementById('planStart').value = pl.start; document.getElementById('planEnd').value = pl.end;
   document.getElementById('planMoeda').value = pl.currency; document.getElementById('planCap').value = fmtBR(pl.cap);
   document.getElementById('planDaily').value = pl.dailyCap ? fmtBR(pl.dailyCap) : ''; document.getElementById('planNota').value = pl.note || '';
   document.getElementById('planFormTitle').textContent = 'Editar plano'; document.getElementById('planSubmit').textContent = 'Salvar alterações';
@@ -5767,9 +5926,9 @@ document.getElementById('planForm').addEventListener('submit', (e)=>{
   const name = document.getElementById('planNome').value.trim();
   const start = document.getElementById('planStart').value, end = document.getElementById('planEnd').value;
   const cap = numField('planCap'), daily = numField('planDaily');
-  if(!name || !start || !end || !(cap>0)){ toast('Preencha nome, datas e o teto do dia a dia'); return; }
+  if(!name || !start || !end || !(cap>=0)){ toast('Preencha nome, datas e o teto do dia a dia'); return; }
   if(end<start){ toast('O fim não pode ser antes do início'); return; }
-  const data = {name, start, end, currency: document.getElementById('planMoeda').value || BASE, cap, dailyCap: daily>0 ? daily : null, note: document.getElementById('planNota').value.trim() || null};
+  const data = {name, kind: document.getElementById('planTipo').value, start, end, currency: document.getElementById('planMoeda').value || BASE, cap, dailyCap: daily>0 ? daily : null, note: document.getElementById('planNota').value.trim() || null};
   if(planEditId){ Object.assign(getPlans().find(p=>p.id===planEditId), data); toast('Plano atualizado'); }
   else { getPlans().push({id: uid(), status:'ativo', items:[], ...data}); toast('Plano criado'); }
   Store.save(); resetPlanForm(); renderAll();
@@ -5783,6 +5942,7 @@ function planArchive(id, on){
 function planDelete(id){
   if(!confirm('Excluir o plano? Os lançamentos feitos nele continuam no extrato (só perdem a ligação com o plano).')) return;
   Store.data.transactions.forEach(t=>{ if(t.planId===id){ delete t.planId; delete t.planItemId; } });
+  getGoals().forEach(g=>{ if(g.planId===id) Object.assign(g, goalView(g), {planId:null}); });
   Store.data.plans = getPlans().filter(p=>p.id!==id);
   getPeriodBudgets().forEach(b=>{ b.plans = b.plans.filter(x=>x!==id); });
   if(getSettings().currentPlanId===id) getSettings().currentPlanId = null;
@@ -5893,7 +6053,7 @@ document.getElementById('planRealizeForm').addEventListener('submit', (e)=>{
   Store.save(); closeModal('planRealizeModal'); toast('Debitado da conta e registrado no plano'); renderAll();
 });
 
-/* ---- relatório de viagem ---- */
+/* ---- relatório do plano ---- */
 function planReport(id){
   const pl = getPlans().find(p=>p.id===id); if(!pl) return;
   const st = planStats(pl), f = v=>fmtMoney(v,pl.currency);
@@ -5916,7 +6076,7 @@ function planReport(id){
     + `<div class="plan-sub"><span>Por categoria</span></div>`
     + (catRows.length ? catRows.map(([c,v])=>ln(`${esc(c)}: <b>${f(v)}</b> (${(v/catTot*100).toFixed(0)}%)`)).join('') : ln('Sem lançamentos.'))
     + `<button type="button" class="btn full secondary" style="margin-top:12px;" onclick="planArchive('${pl.id}',${pl.status!=='arquivado'})">${pl.status==='arquivado'?'Reabrir plano':'Arquivar plano'}</button>`;
-  document.getElementById('plRpTitle').textContent = '🧳 Relatório: ' + pl.name;
+  document.getElementById('plRpTitle').textContent = planIcon(pl)+' Relatório: ' + pl.name;
   document.getElementById('plRpBody').innerHTML = html;
   openModal('planReportModal');
 }
@@ -5941,7 +6101,7 @@ function updatePlanChip(){
   const b = document.getElementById('btnPlanChip'), cp = getCurrentPlan();
   if(!cp){ b.style.display = 'none'; return; }
   b.style.display = 'flex';
-  b.textContent = `🧳 ${cp.name}${todayISO()>cp.end ? ' (encerrou '+fmtShortBR(cp.end)+')' : ''}`;
+  b.textContent = `${planIcon(cp)} ${cp.name}${todayISO()>cp.end ? ' (encerrou '+fmtShortBR(cp.end)+')' : ''}`;
   b.title = 'Plano atual: novos lançamentos já vêm marcados neste plano. Clique para abrir os planos.';
 }
 document.getElementById('btnPlanChip').addEventListener('click', ()=>goTab('planos'));
@@ -5949,7 +6109,7 @@ function fillPlanSelects(){
   const act = getPlans().filter(p=>p.status!=='arquivado');
   ['txPlan','edPlan','qkPlan'].forEach(id=>{
     const sel = document.getElementById(id), prev = sel.value;
-    sel.innerHTML = (id==='qkPlan' ? '' : `<option value="">— sem plano —</option>`) + act.map(p=>`<option value="${p.id}">🧳 ${esc(p.name)}</option>`).join('');
+    sel.innerHTML = (id==='qkPlan' ? '' : `<option value="">— sem plano —</option>`) + act.map(p=>`<option value="${p.id}">${planIcon(p)} ${esc(p.name)}</option>`).join('');
     if([...sel.options].some(o=>o.value===prev)) sel.value = prev;
   });
   const has = act.length>0;
@@ -5961,7 +6121,7 @@ function setPlanSelect(id, planId){
   const sel = document.getElementById(id);
   if(planId && ![...sel.options].some(o=>o.value===planId)){
     const pl = getPlans().find(p=>p.id===planId);
-    sel.insertAdjacentHTML('beforeend', `<option value="${planId}">🧳 ${esc(pl ? pl.name : 'plano')}</option>`);
+    sel.insertAdjacentHTML('beforeend', `<option value="${planId}">${planIcon(pl)} ${esc(pl ? pl.name : 'plano')}</option>`);
   }
   sel.value = planId || '';
   if(planId) document.getElementById('edPlanWrap').style.display = 'flex';
@@ -6030,6 +6190,7 @@ function renderAll(){
   renderInvestimentos();
   renderOrcamento();
   renderPeriodBudgets();
+  renderGoals();
   renderProjecao();
   renderFaturas();
   renderInvoiceView();
