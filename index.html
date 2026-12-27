@@ -607,6 +607,25 @@ main{
 .plan-day .num{font-family:var(--font-mono);font-size:12px;text-align:right;}
 .plan-extra{font-size:11px;color:var(--gold-stamp);margin:0 0 6px 62px;}
 
+.nav-group{display:flex;flex-direction:column;gap:2px;margin-top:10px;}
+.nav-group:first-child{margin-top:0;}
+.nav-group .nav-group-label{margin:4px 10px 4px 10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none;}
+.nav-group .nav-group-label:hover{color:var(--ink-dim);}
+.nav-group .chev{font-size:9px;transition:transform .15s;}
+.nav-group.collapsed .chev{transform:rotate(-90deg);}
+.nav-items{display:flex;flex-direction:column;gap:2px;}
+.nav-group.collapsed .nav-items button:not(.active){display:none;}
+nav.tabs button.nav-hidden{display:none !important;}
+nav.tabs button.nav-off{opacity:.45;}
+.nav-eye{margin-right:2px;font-size:12px;}
+.nav-customize{margin-top:8px;background:none;border:none;color:var(--ink-faint);font-size:11.5px;cursor:pointer;text-align:left;padding:6px 10px;font-family:var(--font-body);}
+.nav-customize:hover{color:var(--ink);}
+@media(max-width:600px){
+  .nav-group,.nav-items{display:contents;}
+  .nav-group.collapsed .nav-items button:not(.active){display:flex;}
+  .nav-customize{display:none;}
+}
+
 /* Modal */
 .modal-overlay{
   position:fixed;inset:0;background:rgba(0,0,0,0.65);
@@ -731,24 +750,38 @@ select option{background:var(--surface-2);}
       </div>
     </div>
 
-    <nav class="tabs">
-      <div class="nav-group-label">Visão geral</div>
-      <button data-view="dashboard" data-title="📊 Painel" class="active">📊 Painel</button>
-
-      <div class="nav-group-label">Financeiro</div>
-      <button data-view="lancamentos" data-title="💸 Lançamentos">💸 Lançamentos</button>
-      <button data-view="areceber" data-title="💰 A receber">💰 A receber</button>
-      <button data-view="planos" data-title="🧳 Planos">🧳 Planos</button>
-      <button data-view="rapidos" data-title="⚡ Lançamentos rápidos">⚡ Rápidos<span class="nav-badge" id="navRapidosBadge" style="display:none;"></span></button>
-      <button data-view="recorrentes" data-title="🔁 Recorrentes">🔁 Recorrentes</button>
-      <button data-view="investimentos" data-title="📈 Investimentos">📈 Investimentos</button>
-      <button data-view="faturas" data-title="💳 Faturas">💳 Faturas</button>
-      <button data-view="projecao" data-title="🔮 Projeção">🔮 Projeção</button>
-
-      <div class="nav-group-label">Configurações</div>
-      <button data-view="orcamento" data-title="🎯 Orçamento">🎯 Orçamento</button>
-      <button data-view="contas" data-title="🏦 Contas &amp; Categorias">🏦 Contas</button>
+    <nav class="tabs" id="mainNav">
+      <div class="nav-group" data-group="geral">
+        <div class="nav-group-label" data-toggle-group="geral">Visão geral <span class="chev">▾</span></div>
+        <div class="nav-items"><button data-view="dashboard" data-title="📊 Painel" class="active">📊 Painel</button></div>
+      </div>
+      <div class="nav-group" data-group="mov">
+        <div class="nav-group-label" data-toggle-group="mov">Movimentações <span class="chev">▾</span></div>
+        <div class="nav-items">
+          <button data-view="lancamentos" data-title="💸 Lançamentos">💸 Lançamentos</button>
+          <button data-view="rapidos" data-title="⚡ Lançamentos rápidos">⚡ Rápidos<span class="nav-badge" id="navRapidosBadge" style="display:none;"></span></button>
+          <button data-view="areceber" data-title="💰 A receber">💰 A receber</button>
+          <button data-view="recorrentes" data-title="🔁 Recorrentes">🔁 Recorrentes</button>
+        </div>
+      </div>
+      <div class="nav-group" data-group="plan">
+        <div class="nav-group-label" data-toggle-group="plan">Planejamento <span class="chev">▾</span></div>
+        <div class="nav-items">
+          <button data-view="planos" data-title="🧳 Planos">🧳 Planos</button>
+          <button data-view="orcamento" data-title="🎯 Orçamento">🎯 Orçamento</button>
+          <button data-view="projecao" data-title="🔮 Projeção">🔮 Projeção</button>
+        </div>
+      </div>
+      <div class="nav-group" data-group="contas">
+        <div class="nav-group-label" data-toggle-group="contas">Contas e cartões <span class="chev">▾</span></div>
+        <div class="nav-items">
+          <button data-view="faturas" data-title="💳 Faturas">💳 Faturas</button>
+          <button data-view="contas" data-title="🏦 Contas &amp; Categorias">🏦 Contas</button>
+          <button data-view="investimentos" data-title="📈 Investimentos">📈 Investimentos</button>
+        </div>
+      </div>
     </nav>
+    <button type="button" class="nav-customize" id="btnNavEdit">⚙ Personalizar menu</button>
 
     <div class="sidebar-footer">
       <div class="sync-status" id="syncStatus"><span class="sync-dot" id="syncDot"></span><span id="syncStatusText">Não conectado à nuvem</span></div>
@@ -768,6 +801,7 @@ select option{background:var(--surface-2);}
         <button class="icon-btn" id="btnExport">⇩ Exportar JSON</button>
         <button class="icon-btn" id="btnInstall" style="display:none;">📲 Instalar app</button>
         <button class="icon-btn" id="btnDue" style="display:none;">🔔 Vencimentos <span class="nav-badge" id="dueBadge" style="margin-left:2px;"></span></button>
+        <button class="icon-btn" id="btnPlanChip" style="display:none;"></button>
         <button class="icon-btn" id="btnDefaults" title="Padrões e prioridades">⚙ Padrões</button>
         <button class="icon-btn" id="btnTemplate" title="Baixa a planilha já com suas categorias, contas e cartões atuais">⇩ Modelo da planilha</button>
         <button class="icon-btn" id="btnImportSheet">📋 Importar planilha</button>
@@ -890,6 +924,10 @@ select option{background:var(--surface-2);}
             <div class="field" style="grid-column:1/-1;">
               <label>Notas (opcional)</label>
               <textarea id="txNota" rows="2" placeholder="Ex: pago no débito, dividido com fulano..."></textarea>
+            </div>
+            <div class="field" id="txPlanWrap" style="grid-column:1/-1;display:none;">
+              <label>Plano de viagem</label>
+              <select id="txPlan"></select>
             </div>
           </div>
           <div class="field" style="margin-top:12px;">
@@ -1413,6 +1451,13 @@ select option{background:var(--surface-2);}
           <label>Notas</label>
           <textarea id="qkNota" rows="2" placeholder="Qualquer detalhe pra lembrar depois"></textarea>
         </div>
+        <div class="field" id="qkTripWrap" style="grid-column:1/-1;display:none;">
+          <label class="check-row" style="margin-top:0;"><input type="checkbox" id="qkTrip"> É gasto de viagem / plano?</label>
+        </div>
+        <div class="field" id="qkPlanWrap" style="grid-column:1/-1;display:none;">
+          <label>Plano</label>
+          <select id="qkPlan"></select>
+        </div>
       </div>
       <p class="hint">Tudo é opcional, mas coloque ao menos uma foto, valor ou descrição. Você ajusta o resto depois, na aba ⚡ Rápidos.</p>
       <button type="submit" class="btn full">Salvar rápido</button>
@@ -1469,6 +1514,10 @@ select option{background:var(--surface-2);}
         <div class="field" style="grid-column:1/-1;">
           <label>Notas</label>
           <textarea id="edNota" rows="2"></textarea>
+        </div>
+        <div class="field" id="edPlanWrap" style="grid-column:1/-1;display:none;">
+          <label>Plano de viagem</label>
+          <select id="edPlan"></select>
         </div>
         <div class="field" style="grid-column:1/-1;">
           <label>Link do recibo — Google Drive (opcional)</label>
@@ -2013,6 +2062,7 @@ document.getElementById('txForm').addEventListener('submit', (e)=>{
   const cardId = document.getElementById('txCard').value;
   if(natureza==='fatura'){ const cd = Store.data.cards.find(c=>c.id===cardId); if(cd) conta = cd.accountId; }
   const nota = document.getElementById('txNota').value.trim();
+  const planId = document.getElementById('txPlan').value || null;
   const subcat = document.getElementById('txSub').value;
   const link = normalizeLink(document.getElementById('txLink').value);
   if(link===null){ toast('Link do recibo inválido'); return; }
@@ -2042,6 +2092,7 @@ document.getElementById('txForm').addEventListener('submit', (e)=>{
       installmentTotal: parcelas,
       receiptPhoto: null,
       receiptLink: (i===0 ? (link || null) : null),
+      planId: planId || undefined,
       note: nota || null
     });
   }
@@ -3381,6 +3432,7 @@ let quickPhoto = null;
 function openQuick(){
   document.getElementById('quickForm').reset();
   quickPhoto = null;
+  { const cp = getCurrentPlan(); document.getElementById('qkTrip').checked = !!cp; document.getElementById('qkPlan').value = cp ? cp.id : ''; document.getElementById('qkPlanWrap').style.display = cp ? 'flex' : 'none'; }
   const prev = document.getElementById('qkFotoPreview');
   prev.style.display = 'none'; prev.innerHTML = '';
   openModal('quickModal');
@@ -3410,6 +3462,7 @@ document.getElementById('quickForm').addEventListener('submit', (e)=>{
     description: desc,
     note: nota,
     photo: quickPhoto,
+    planId: (document.getElementById('qkTrip').checked && document.getElementById('qkPlan').value) || undefined,
     date: todayISO(),
     createdAt: new Date().toISOString()
   });
@@ -3440,7 +3493,7 @@ function renderRapidos(){
       <div class="draft-body">
         <div class="desc">${esc(d.description) || '<span style="color:var(--ink-faint);">(sem descrição)</span>'}</div>
         <div class="meta">
-          <span class="tag">${d.type==='income'?'Receita':'Despesa'}</span>
+          <span class="tag">${d.type==='income'?'Receita':'Despesa'}</span>${d.planId?`<span class="tag">🧳 ${esc((getPlans().find(p=>p.id===d.planId)||{}).name||'plano')}</span>`:''}
           <span style="color:${d.type==='income'?'var(--income)':'var(--expense)'};font-family:var(--font-mono);font-weight:700;">${d.amount!=null ? d.amount.toLocaleString('pt-BR',{minimumFractionDigits:2}) : 'valor a definir'}</span>
           · ${when}
         </div>
@@ -3524,6 +3577,7 @@ function editTx(id){
   document.getElementById('edCategoria').value = t.category;
   fillSubSelect('edSub','edSubWrap', t.category, t.subcategory||'', 'Geral (sem subcategoria)');
   document.getElementById('edLink').value = t.receiptLink || '';
+  setPlanSelect('edPlan', t.planId);
   document.getElementById('edConta').value = t.accountId;
   document.getElementById('edNota').value = t.note || '';
   setEditNatureza(t.natureza==='fatura' ? 'fatura' : 'esporadico', t.cardId);
@@ -3555,6 +3609,7 @@ function finalizeDraft(id){
   document.getElementById('edCategoria').value = cats.includes('Outros') ? 'Outros' : cats[0];
   fillSubSelect('edSub','edSubWrap', document.getElementById('edCategoria').value, '', 'Geral (sem subcategoria)');
   document.getElementById('edLink').value = '';
+  setPlanSelect('edPlan', d.planId);
   document.getElementById('edNota').value = d.note || '';
   setEditNatureza('esporadico');
   const hint = document.getElementById('edHint');
@@ -3579,6 +3634,7 @@ document.getElementById('editForm').addEventListener('submit', (e)=>{
   if(natureza==='fatura'){ const cd = Store.data.cards.find(c=>c.id===cardId); if(cd) conta = cd.accountId; }
   const nota = document.getElementById('edNota').value.trim();
   const sub = document.getElementById('edSub').value;
+  const planSel = document.getElementById('edPlan').value || null;
   const link = normalizeLink(document.getElementById('edLink').value);
   if(link===null){ toast('Link do recibo inválido'); return; }
   if(!desc || isNaN(valor) || valor<=0 || !data){ toast('Preencha descrição, valor e data'); return; }
@@ -3593,6 +3649,8 @@ document.getElementById('editForm').addEventListener('submit', (e)=>{
     t.note = nota || null;
     t.subcategory = sub || null;
     t.receiptLink = link || null;
+    if((t.planId||null)!==planSel) delete t.planItemId;
+    if(planSel) t.planId = planSel; else delete t.planId;
     if(natureza==='fatura'){
       t.cardId = cardId;
       if(!wasFatura) t.pendingInvoice = true;
@@ -3604,7 +3662,7 @@ document.getElementById('editForm').addEventListener('submit', (e)=>{
     toast('Lançamento atualizado');
   } else {
     Store.data.transactions.push({
-      id: uid(), type, description: desc, amount: valor, category: categoria, subcategory: sub || null, date: data,
+      id: uid(), type, description: desc, amount: valor, category: categoria, subcategory: sub || null, planId: planSel || undefined, date: data,
       natureza, accountId: conta,
       cardId: natureza==='fatura' ? cardId : null,
       pendingInvoice: natureza==='fatura',
@@ -5317,6 +5375,7 @@ function applyTxDefaults(){
   const card = document.getElementById('txCard'); if(card.options.length) card.selectedIndex = 0;
   const cat = document.getElementById('txCategoria');
   if(d.category && [...cat.options].some(o=>o.value===d.category)) cat.value = d.category;
+  const cp = getCurrentPlan(); document.getElementById('txPlan').value = cp ? cp.id : '';
   refreshSubSelects(); syncTxAccountLock();
 }
 document.getElementById('btnDefaults').addEventListener('click', ()=>{
@@ -5516,6 +5575,7 @@ const planOpen = {};
 function planBar(pct, h){ const cls = pct>=100 ? 'over' : (pct>=80 ? 'warn' : 'ok'); return `<div class="budget-track"${h?` style="height:${h}px;"`:''}><div class="budget-fill ${cls}" style="width:${Math.min(100,pct)}%"></div></div>`; }
 function planCardHTML(pl, active){
   const st = planStats(pl), f = v=>fmtMoney(v, pl.currency);
+  const isCur = (getCurrentPlan()||{}).id===pl.id;
   const pct = st.cap>0 ? st.totalDaily/st.cap*100 : 0;
   const isOpen = planOpen[pl.id]!==undefined ? planOpen[pl.id] : getPlans().filter(x=>x.status!=='arquivado').length===1;
   const today = todayISO();
@@ -5528,7 +5588,7 @@ function planCardHTML(pl, active){
     <div class="meta" style="margin-top:6px;">Saldo da viagem: <b style="color:${st.saldo>=0?'var(--income)':'var(--expense)'};">${f(st.saldo)}</b>${st.saldo<0?' (estourou o teto)':' ainda disponível'}`
     + (st.elapsed>0 && today<=pl.end ? ` · no ritmo atual fecha em <b>${f(st.projected)}</b> (${st.cap>0?(st.projected/st.cap*100).toFixed(0):0}%)` : '') + `</div>`;
   if(st.items.length) html += `<div class="meta" style="margin-top:4px;">Planejados: realizado <b>${f(st.realizedItems)}</b> de ${f(st.plannedTotal)} · total do plano (dia a dia + realizados): <b>${f(st.grandTotal)}</b></div>`;
-  if(active) html += `<div class="plan-actions"><button class="btn small" onclick="planSpend('${pl.id}')">+ Gasto</button><button class="btn small secondary" onclick="planAddItem('${pl.id}')">+ Item planejado</button><button class="btn small secondary" onclick="planReport('${pl.id}')">Relatório</button><button class="btn small secondary" onclick="planEdit('${pl.id}')">Editar</button><button class="btn small secondary" onclick="planArchive('${pl.id}',true)">Arquivar</button><button class="tx-del" onclick="planDelete('${pl.id}')" title="Excluir">✕</button></div>`;
+  if(active) html += `<div class="plan-actions"><button class="btn small ${isCur?'':'secondary'}" onclick="planSetCurrent('${pl.id}')">📍 ${isCur?'Plano atual ✓':'Usar como atual'}</button><button class="btn small" onclick="planSpend('${pl.id}')">+ Gasto</button><button class="btn small secondary" onclick="planAddItem('${pl.id}')">+ Item planejado</button><button class="btn small secondary" onclick="planReport('${pl.id}')">Relatório</button><button class="btn small secondary" onclick="planEdit('${pl.id}')">Editar</button><button class="btn small secondary" onclick="planArchive('${pl.id}',true)">Arquivar</button><button class="tx-del" onclick="planDelete('${pl.id}')" title="Excluir">✕</button></div>`;
   if(isOpen){
     html += `<div class="plan-sub"><span>Dia a dia</span><span>gasto / teto do dia</span></div>`;
     html += pagedHTML('planDays_'+pl.id, st.days, 10, d=>{
@@ -5616,12 +5676,14 @@ document.getElementById('planForm').addEventListener('submit', (e)=>{
 function planArchive(id, on){
   const pl = getPlans().find(p=>p.id===id); if(!pl) return;
   pl.status = on ? 'arquivado' : 'ativo'; pl.archivedAt = on ? todayISO() : null;
+  if(on && getSettings().currentPlanId===id) getSettings().currentPlanId = null;
   Store.save(); closeModal('planReportModal'); toast(on ? 'Plano arquivado' : 'Plano reaberto'); renderAll();
 }
 function planDelete(id){
   if(!confirm('Excluir o plano? Os lançamentos feitos nele continuam no extrato (só perdem a ligação com o plano).')) return;
   Store.data.transactions.forEach(t=>{ if(t.planId===id){ delete t.planId; delete t.planItemId; } });
   Store.data.plans = getPlans().filter(p=>p.id!==id);
+  if(getSettings().currentPlanId===id) getSettings().currentPlanId = null;
   Store.save(); renderAll();
 }
 window.planArchive = planArchive; window.planDelete = planDelete;
@@ -5758,6 +5820,94 @@ function planReport(id){
 }
 window.planReport = planReport;
 
+/* =====================================================================
+   Plano atual, plano nos formulários e menu lateral recolhível
+   ===================================================================== */
+function getCurrentPlan(){
+  const id = getSettings().currentPlanId;
+  return getPlans().find(p=>p.id===id && p.status!=='arquivado') || null;
+}
+function planSetCurrent(id){
+  const st = getSettings();
+  st.currentPlanId = st.currentPlanId===id ? null : id;
+  Store.save();
+  toast(st.currentPlanId ? 'Novos gastos vão para este plano (você revisa em cada lançamento)' : 'Plano atual desligado');
+  renderAll();
+}
+window.planSetCurrent = planSetCurrent;
+function updatePlanChip(){
+  const b = document.getElementById('btnPlanChip'), cp = getCurrentPlan();
+  if(!cp){ b.style.display = 'none'; return; }
+  b.style.display = 'flex';
+  b.textContent = `🧳 ${cp.name}${todayISO()>cp.end ? ' (encerrou '+fmtShortBR(cp.end)+')' : ''}`;
+  b.title = 'Plano atual: novos lançamentos já vêm marcados neste plano. Clique para abrir os planos.';
+}
+document.getElementById('btnPlanChip').addEventListener('click', ()=>goTab('planos'));
+function fillPlanSelects(){
+  const act = getPlans().filter(p=>p.status!=='arquivado');
+  ['txPlan','edPlan','qkPlan'].forEach(id=>{
+    const sel = document.getElementById(id), prev = sel.value;
+    sel.innerHTML = (id==='qkPlan' ? '' : `<option value="">— sem plano —</option>`) + act.map(p=>`<option value="${p.id}">🧳 ${esc(p.name)}</option>`).join('');
+    if([...sel.options].some(o=>o.value===prev)) sel.value = prev;
+  });
+  const has = act.length>0;
+  document.getElementById('txPlanWrap').style.display = has ? 'flex' : 'none';
+  document.getElementById('qkTripWrap').style.display = has ? 'flex' : 'none';
+  document.getElementById('edPlanWrap').style.display = has ? 'flex' : 'none';
+}
+function setPlanSelect(id, planId){
+  const sel = document.getElementById(id);
+  if(planId && ![...sel.options].some(o=>o.value===planId)){
+    const pl = getPlans().find(p=>p.id===planId);
+    sel.insertAdjacentHTML('beforeend', `<option value="${planId}">🧳 ${esc(pl ? pl.name : 'plano')}</option>`);
+  }
+  sel.value = planId || '';
+  if(planId) document.getElementById('edPlanWrap').style.display = 'flex';
+}
+document.getElementById('qkTrip').addEventListener('change', (e)=>{
+  document.getElementById('qkPlanWrap').style.display = e.target.checked ? 'flex' : 'none';
+  if(e.target.checked && !document.getElementById('qkPlan').value){ const o = document.getElementById('qkPlan').options[0]; if(o) o.selected = true; }
+});
+
+/* ---- menu lateral: grupos recolhíveis e itens ocultáveis (preferência só deste aparelho) ---- */
+const NAV_KEY = 'lc_nav_prefs';
+function navPrefs(){ try{ return Object.assign({hidden:[], collapsed:[]}, JSON.parse(localStorage.getItem(NAV_KEY)||'{}')); }catch(e){ return {hidden:[], collapsed:[]}; } }
+function saveNavPrefs(pr){ try{ localStorage.setItem(NAV_KEY, JSON.stringify(pr)); }catch(e){} }
+let navEditing = false;
+function applyNavPrefs(){
+  const pr = navPrefs();
+  document.querySelectorAll('.nav-group').forEach(g=>g.classList.toggle('collapsed', pr.collapsed.includes(g.dataset.group)));
+  document.querySelectorAll('#mainNav button[data-view]').forEach(b=>{
+    const hid = pr.hidden.includes(b.dataset.view) && b.dataset.view!=='dashboard';
+    b.classList.toggle('nav-hidden', hid && !navEditing);
+    b.classList.toggle('nav-off', hid && navEditing);
+    let m = b.querySelector('.nav-eye');
+    if(navEditing && b.dataset.view!=='dashboard'){ if(!m){ m = document.createElement('span'); m.className = 'nav-eye'; b.prepend(m); } m.textContent = hid ? '☐' : '☑'; }
+    else if(m) m.remove();
+  });
+  document.querySelectorAll('.nav-group').forEach(g=>{
+    g.style.display = [...g.querySelectorAll('button[data-view]')].some(b=>!b.classList.contains('nav-hidden')) ? '' : 'none';
+  });
+  document.getElementById('btnNavEdit').textContent = navEditing ? '✓ Concluir personalização' : '⚙ Personalizar menu';
+}
+document.querySelectorAll('[data-toggle-group]').forEach(l=>l.addEventListener('click', ()=>{
+  const pr = navPrefs(), g = l.dataset.toggleGroup, i = pr.collapsed.indexOf(g);
+  if(i>=0) pr.collapsed.splice(i,1); else pr.collapsed.push(g);
+  saveNavPrefs(pr); applyNavPrefs();
+}));
+document.getElementById('btnNavEdit').addEventListener('click', ()=>{ navEditing = !navEditing; applyNavPrefs(); });
+document.getElementById('mainNav').addEventListener('click', (e)=>{
+  if(!navEditing) return;
+  const b = e.target.closest('button[data-view]');
+  if(!b) return;
+  e.stopPropagation(); e.preventDefault();
+  if(b.dataset.view==='dashboard') return;
+  const pr = navPrefs(), i = pr.hidden.indexOf(b.dataset.view);
+  if(i>=0) pr.hidden.splice(i,1); else pr.hidden.push(b.dataset.view);
+  saveNavPrefs(pr); applyNavPrefs();
+}, true);
+applyNavPrefs();
+
 /* ---------------- Master render ---------------- */
 function renderAll(){
   if(popupSubmitting && popupState.card) closeFormPopup(true);
@@ -5766,6 +5916,7 @@ function renderAll(){
   fillAccountSelects();
   fillCardSelects();
   fillCurrencySelects();
+  fillPlanSelects();
   syncTxAccountLock();
   renderDashboard();
   renderLancamentos();
@@ -5773,6 +5924,7 @@ function renderAll(){
   renderRecorrentes();
   renderReceivables();
   renderPlanos();
+  updatePlanChip();
   renderInvestimentos();
   renderOrcamento();
   renderProjecao();
