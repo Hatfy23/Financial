@@ -740,6 +740,33 @@ select option{background:var(--surface-2);}
 .pb-opt{display:flex;align-items:center;gap:8px;cursor:pointer;}
 .pb-opt.sub{padding-left:24px;color:var(--ink-dim);}
 .pb-opt input{width:auto;margin:0;accent-color:var(--gold-stamp);}
+.nav-wrap{display:contents;}
+.bottom-nav{display:none;}
+.gear{display:none;position:relative;background:var(--surface-2);border:1px solid var(--line);color:var(--ink);border-radius:10px;width:36px;height:36px;font-size:17px;cursor:pointer;}
+.gear .sync-dot{position:absolute;top:-2px;right:-2px;}
+.set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;}
+.set-grid .icon-btn{width:100%;text-align:left;padding:12px;font-size:13px;}
+.sync-box .sync-status{display:block;margin-bottom:10px;}
+@media(max-width:600px){
+  .gear{display:block;margin-left:auto;}
+  .nav-wrap{display:none;position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));max-height:65vh;overflow-y:auto;background:var(--surface);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:12px;box-shadow:0 -12px 30px rgba(0,0,0,.5);}
+  body.menu-open .nav-wrap{display:block;}
+  .nav-wrap nav.tabs{display:block;overflow:visible;}
+  .nav-wrap .nav-group-label{display:block;padding:8px 4px 4px;pointer-events:none;}
+  .nav-wrap .nav-group-label .chev{display:none;}
+  .nav-wrap .nav-items,.nav-wrap .nav-group.collapsed .nav-items{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .nav-wrap nav.tabs button{width:100%;text-align:left;padding:11px;font-size:13px;}
+  .nav-wrap .nav-customize{display:block;margin-top:10px;width:100%;}
+  .sync-box .sync-bar{flex-wrap:wrap;}
+  body.menu-open .fab{display:none;}
+  .bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:55;background:var(--surface);border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom,0px));}
+  .bottom-nav button{background:none;border:none;color:var(--ink-faint);font-size:10.5px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 0;cursor:pointer;}
+  .bottom-nav i{font-style:normal;font-size:18px;}
+  .bottom-nav button.active{color:var(--gold-stamp);}
+  .fab{bottom:calc(72px + env(safe-area-inset-bottom,0px)) !important;}
+  body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));}
+  .topbar .header-actions:not(:has(button:not([style*="none"]))){display:none;}
+}
 </style>
 </head>
 <body>
@@ -752,8 +779,10 @@ select option{background:var(--surface-2);}
         <h1>Livro-Caixa</h1>
         <div class="sub">Controle Financeiro</div>
       </div>
+      <button type="button" class="gear" id="btnGear" aria-label="Ajustes e sincronização">⚙<span class="sync-dot" id="syncDot"></span></button>
     </div>
 
+    <div class="nav-wrap">
     <nav class="tabs" id="mainNav">
       <div class="nav-group" data-group="geral">
         <div class="nav-group-label" data-toggle-group="geral">Visão geral <span class="chev">▾</span></div>
@@ -785,11 +814,28 @@ select option{background:var(--surface-2);}
           <button data-view="patrimonio" data-title="🏠 Patrimônio">🏠 Patrimônio</button>
         </div>
       </div>
+      <button data-view="ajustes" data-title="⚙ Ajustes">⚙ Ajustes</button>
     </nav>
     <button type="button" class="nav-customize" id="btnNavEdit">⚙ Personalizar menu</button>
+    </div>
 
-    <div class="sidebar-footer">
-      <div class="sync-status" id="syncStatus"><span class="sync-dot" id="syncDot"></span><span id="syncStatusText">Não conectado à nuvem</span></div>
+  </aside>
+
+  <div class="main-col">
+    <div class="topbar">
+      <h2 id="pageTitle">📊 Painel</h2>
+      <div class="header-actions">
+        <button class="icon-btn" id="btnDue" style="display:none;">🔔 Vencimentos <span class="nav-badge" id="dueBadge" style="margin-left:2px;"></span></button>
+        <button class="icon-btn" id="btnPlanChip" style="display:none;"></button>
+      </div>
+    </div>
+
+<main>
+
+  <div class="view" id="view-ajustes">
+    <div class="card"><div class="section-title">Sincronização</div>
+    <div class="sync-box">
+      <div class="sync-status" id="syncStatus"><span id="syncStatusText">Não conectado à nuvem</span></div>
       <div class="sync-bar">
         <input type="text" id="syncCodeInput" placeholder="código de sincronização">
         <button class="icon-btn" id="btnConnectSync">Conectar</button>
@@ -797,26 +843,20 @@ select option{background:var(--surface-2);}
         <button class="icon-btn" id="btnForceSync" style="display:none;">🔄 Sincronizar agora</button>
       </div>
     </div>
-  </aside>
-
-  <div class="main-col">
-    <div class="topbar">
-      <h2 id="pageTitle">📊 Painel</h2>
-      <div class="header-actions">
-        <button class="icon-btn" id="btnExport">⇩ Exportar JSON</button>
+    </div>
+    <div class="card" style="margin-top:12px;"><div class="section-title">Preferências</div><div class="set-grid">
         <button class="icon-btn" id="btnInstall" style="display:none;">📲 Instalar app</button>
-        <button class="icon-btn" id="btnDue" style="display:none;">🔔 Vencimentos <span class="nav-badge" id="dueBadge" style="margin-left:2px;"></span></button>
-        <button class="icon-btn" id="btnPlanChip" style="display:none;"></button>
         <button class="icon-btn" id="btnDefaults" title="Padrões e prioridades">⚙ Padrões</button>
+    </div></div>
+    <div class="card" style="margin-top:12px;"><div class="section-title">Backup e importação</div><div class="set-grid">
+        <button class="icon-btn" id="btnExport">⇩ Exportar JSON</button>
         <button class="icon-btn" id="btnTemplate" title="Baixa a planilha já com suas categorias, contas e cartões atuais">⇩ Modelo da planilha</button>
         <button class="icon-btn" id="btnImportSheet">📋 Importar planilha</button>
         <input type="file" id="importSheetFile" accept=".xlsx,.xls,.csv" style="display:none;">
         <button class="icon-btn" id="btnImport">⇧ Importar JSON</button>
         <input type="file" id="importFile" accept="application/json" style="display:none;">
-      </div>
-    </div>
-
-<main>
+    </div></div>
+  </div>
 
   <!-- DASHBOARD -->
   <div class="view active" id="view-dashboard">
@@ -1517,6 +1557,13 @@ select option{background:var(--surface-2);}
 </div>
 
 <!-- FAB: lançamento rápido -->
+<div class="bottom-nav" id="bottomNav">
+  <button type="button" data-go="dashboard" class="active"><i>📊</i>Painel</button>
+  <button type="button" data-go="lancamentos"><i>💸</i>Lançamentos</button>
+  <button type="button" data-go="planos"><i>🗂️</i>Planos</button>
+  <button type="button" data-go="faturas"><i>💳</i>Faturas</button>
+  <button type="button" data-go="mais"><i>☰</i>Mais</button>
+</div>
 <button class="fab" id="fabQuick" title="Lançamento rápido" aria-label="Lançamento rápido">⚡</button>
 
 <!-- Quick entry modal -->
@@ -6258,11 +6305,11 @@ function applyNavPrefs(){
   const pr = navPrefs();
   document.querySelectorAll('.nav-group').forEach(g=>g.classList.toggle('collapsed', pr.collapsed.includes(g.dataset.group)));
   document.querySelectorAll('#mainNav button[data-view]').forEach(b=>{
-    const hid = pr.hidden.includes(b.dataset.view) && b.dataset.view!=='dashboard';
+    const hid = pr.hidden.includes(b.dataset.view) && !['dashboard','ajustes'].includes(b.dataset.view);
     b.classList.toggle('nav-hidden', hid && !navEditing);
     b.classList.toggle('nav-off', hid && navEditing);
     let m = b.querySelector('.nav-eye');
-    if(navEditing && b.dataset.view!=='dashboard'){ if(!m){ m = document.createElement('span'); m.className = 'nav-eye'; b.prepend(m); } m.textContent = hid ? '☐' : '☑'; }
+    if(navEditing && !['dashboard','ajustes'].includes(b.dataset.view)){ if(!m){ m = document.createElement('span'); m.className = 'nav-eye'; b.prepend(m); } m.textContent = hid ? '☐' : '☑'; }
     else if(m) m.remove();
   });
   document.querySelectorAll('.nav-group').forEach(g=>{
@@ -6281,12 +6328,27 @@ document.getElementById('mainNav').addEventListener('click', (e)=>{
   const b = e.target.closest('button[data-view]');
   if(!b) return;
   e.stopPropagation(); e.preventDefault();
-  if(b.dataset.view==='dashboard') return;
+  if(['dashboard','ajustes'].includes(b.dataset.view)) return;
   const pr = navPrefs(), i = pr.hidden.indexOf(b.dataset.view);
   if(i>=0) pr.hidden.splice(i,1); else pr.hidden.push(b.dataset.view);
   saveNavPrefs(pr); applyNavPrefs();
 }, true);
 applyNavPrefs();
+
+/* ---- barra inferior (celular) ---- */
+function markBottom(view){
+  const bar = [...document.querySelectorAll('#bottomNav button')];
+  const hit = bar.some(b=>b.dataset.go===view) ? view : 'mais';
+  bar.forEach(b=>b.classList.toggle('active', b.dataset.go===hit));
+}
+document.querySelectorAll('#mainNav button[data-view]').forEach(b=>b.addEventListener('click', ()=>{
+  document.body.classList.remove('menu-open'); markBottom(b.dataset.view); window.scrollTo(0,0);
+}));
+document.getElementById('bottomNav').addEventListener('click', e=>{
+  const b = e.target.closest('[data-go]'); if(!b) return;
+  if(b.dataset.go==='mais') document.body.classList.toggle('menu-open'); else goTab(b.dataset.go);
+});
+document.getElementById('btnGear').addEventListener('click', ()=>goTab('ajustes'));
 
 /* ---------------- Master render ---------------- */
 function renderAll(){
